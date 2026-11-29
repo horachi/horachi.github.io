@@ -18,8 +18,8 @@
 /* 结束：整屏蒙版，字放在蒙版上 */
 .heroover:has(.bye){background:radial-gradient(ellipse at center,rgba(30,22,14,.55),rgba(20,14,8,.82))}
 .heroover .bye{top:300px;font-size:120px;letter-spacing:.3em;color:#f6efe0;text-shadow:0 2px 18px rgba(0,0,0,.6)}
-.heroover .bye::after{content:"下一课　兰芝出门";display:block;margin-top:28px;text-align:center;font-size:40px;letter-spacing:.4em;color:#e8d9b8}
+.heroover .bye small{display:block;margin-top:28px;text-align:center;font-size:40px;letter-spacing:.4em;color:#e8d9b8}
 /* 题卡：字放大、楷体（内容多时引擎会自动缩小） */
 .lay-exam .cardpane{font-size:58px}
 .cardpane .qt,.cardpane .cq,.cardpane .cb,.cardpane .cl{font-family:var(--f-brush)}
-.cardpane .cols .cl{font-size:.9em;line-height:1.6}
+.cardpane .cols .cl{font-size:1em;line-height:1.55}

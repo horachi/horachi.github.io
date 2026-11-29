@@ -20,6 +20,7 @@ window.PROJ_LESSON = {
   klass: "g4",
   scene: "peacock.webp", sceneSoft: true,
   lineRuby: true,
+  nextLesson: "下一课　兰芝出门",
   callCount: [1, 1],
   callLines: ["{n}，你来替“我”说一句。", "请{n}站起来，替“我”说。", "{n}，你是隔壁的孩子，你来说。"],
   assets: {
