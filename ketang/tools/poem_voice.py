@@ -38,10 +38,14 @@ async def main():
         FIX.extend(re.findall(r'\["([^"]+)", "([^"]+)"\]', open(sys.argv[4], encoding="utf-8").read().split("voiceFix")[1].split("segments")[0]))
     out = sys.argv[3]
     ip = os.path.join(out, "index.js")
-    idx = json.loads(re.search(r"=\s*(\{.*?\})", open(ip, encoding="utf-8").read(), re.S).group(1))
+    raw = open(ip, encoding="utf-8").read()
+    idx = json.loads(re.search(r"PROJ_VOICE\s*=\s*(\{.*?\})", raw, re.S).group(1))
+    m = re.search(r"PROJ_POEM\s*=\s*(\{.*?\})", raw, re.S)
+    poem = json.loads(m.group(1)) if m else {}
     n = 0
     for it in lines:
         if it["who"] != "hy" or not is_poem(it["text"], src): continue
+        if it["hash"] in poem and os.path.exists(os.path.join(out, it["hash"] + ".mp3")): continue
         clauses = re.findall(r"[^，。！？；：]+[，。！？；：]?", it["text"])
         tmp = tempfile.mkdtemp(); parts = []
         for i, c in enumerate(clauses):
@@ -56,8 +60,8 @@ async def main():
         dst = os.path.join(out, it["hash"] + ".mp3")
         r = subprocess.run(args + ["-filter_complex", filt, "-map", "[o]", "-ar", "24000", "-b:a", "64k", dst])
         if r.returncode == 0:
-            idx[it["hash"]] = round(MP3(dst).info.length, 2); n += 1
+            idx[it["hash"]] = round(MP3(dst).info.length, 2); poem[it["hash"]] = 1; n += 1
             print(n, idx[it["hash"]], it["text"][:20])
     with open(ip, "w", encoding="utf-8") as f:
-        f.write("window.PROJ_VOICE = " + json.dumps(idx) + ";\nwindow.PROJ_VOICE_V = \"" + __import__("time").strftime("%m%d%H%M") + "\";\n")
+        f.write("window.PROJ_VOICE = " + json.dumps(idx) + ";\nwindow.PROJ_POEM = " + json.dumps(poem) + ";\nwindow.PROJ_VOICE_V = \"" + __import__("time").strftime("%m%d%H%M") + "\";\n")
 asyncio.run(main())

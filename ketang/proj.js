@@ -143,7 +143,7 @@
 
   /* ---------- 声音 ---------- */
   var VOICE_IDX = window.PROJ_VOICE || {};   // 录好的 mp3：{哈希: 秒数}
-  var soundOn = store.get("sound", true), speed = store.get("speed", 1), boost = store.get("boost2", 0.8), boostNode = null;
+  var poemOn = store.get("poem", true), soundOn = store.get("sound", true), speed = store.get("speed", 1), boost = store.get("boost2", 0.8), boostNode = null;
   var zhVoices = [];
   function loadVoices() {
     if (!("speechSynthesis" in window)) return;
@@ -224,6 +224,8 @@
     return new Promise(function (res) {
       var est = Math.max(1.2, text.length * 0.26) / speed;
       var done = false, fin = function () { if (!done) { done = true; res(); } };
+      /* 原文朗读开关（11-29 孔雀东南飞起用）：voice/index.js 里 PROJ_POEM 标出的“原文”句子，关掉时不出声，按孩子自己读的速度停一会儿 */
+      if (!poemOn && (window.PROJ_POEM || {})[hash(who + "|" + text)]) { setTimeout(fin, Math.max(2, text.replace(/[^\u4e00-\u9fff]/g, "").length * 0.55) * 1000); return; }
       if (!soundOn || !text) { setTimeout(fin, est * 1000 * (soundOn ? 1 : 0.6)); return; }
       var h = hash(who + "|" + text);
       if (VOICE_IDX[h]) {
@@ -983,6 +985,12 @@
   function paintToggles() { autoBtn.setAttribute("aria-pressed", auto); autoBtn.textContent = auto ? "自动播放：开" : "自动播放：关"; sndBtn.setAttribute("aria-pressed", soundOn); sndBtn.textContent = soundOn ? "声音：开" : "声音：关"; }
   autoBtn.onclick = function () { auto = !auto; store.set("auto", auto); paintToggles(); if (auto && !STEPS[cur].hold && !typing) {} };
   sndBtn.onclick = function () { soundOn = !soundOn; store.set("sound", soundOn); if (!soundOn) stopVoice(); paintToggles(); };
+  var poemBtn = $("#poem");
+  if (poemBtn) {
+    var paintPoem = function () { poemBtn.setAttribute("aria-pressed", poemOn); poemBtn.textContent = poemOn ? "原文朗读：开" : "原文朗读：关"; };
+    poemBtn.onclick = function () { poemOn = !poemOn; store.set("poem", poemOn); paintPoem(); };
+    paintPoem();
+  }
   paintToggles();
   $("#full").onclick = function () { var d = document.documentElement; if (!document.fullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen || function () {}).call(d); else document.exitFullscreen(); };
   if (A.sheet) $("#sheet").onclick = function () { window.open(A.sheet, "_blank"); }; else $("#sheet").hidden = true;

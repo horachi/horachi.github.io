@@ -50,6 +50,7 @@ def norm(path):
     r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-af", LOUD, "-ar", "24000", "-b:a", "64k", tmp])
     if r.returncode == 0 and os.path.getsize(tmp) > 0: os.replace(tmp, path)
 
+POEM_KEEP = []
 async def main():
     lines = json.load(open(sys.argv[1], encoding="utf-8"))
     out = sys.argv[2]; os.makedirs(out, exist_ok=True)
@@ -58,14 +59,17 @@ async def main():
     ip = os.path.join(out, "index.js")
     if os.path.exists(ip):
         import re
-        m = re.search(r"=\s*(\{.*\})", open(ip, encoding="utf-8").read(), re.S)
+        raw = open(ip, encoding="utf-8").read()
+        m = re.search(r"PROJ_VOICE\s*=\s*(\{.*?\})", raw, re.S)
         if m: idx = json.loads(m.group(1))
+        mp = re.search(r"PROJ_POEM\s*=\s*(\{.*?\})", raw, re.S)   # 原文句子的标记（poem_voice.py 写的），保留
+        POEM_KEEP.append(mp.group(1) if mp else "{}")
     for i, it in enumerate(lines):
         h, d = await rec(it, out)
         if d is None: continue
         idx[h] = d
         print(f"{i+1}/{len(lines)} {it['who']} {d}s {it['text'][:24]}")
     with open(os.path.join(out, "index.js"), "w", encoding="utf-8") as f:
-        f.write("window.PROJ_VOICE = " + json.dumps(idx) + ";\nwindow.PROJ_VOICE_V = \"" + __import__("time").strftime("%m%d%H%M") + "\";\n")
+        f.write("window.PROJ_VOICE = " + json.dumps(idx) + ";\nwindow.PROJ_POEM = " + (POEM_KEEP[0] if POEM_KEEP else "{}") + ";\nwindow.PROJ_VOICE_V = \"" + __import__("time").strftime("%m%d%H%M") + "\";\n")
 
 asyncio.run(main())
