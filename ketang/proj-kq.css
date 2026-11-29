@@ -1,0 +1,25 @@
+/* 《孔雀东南飞》四年级剧场版（11-29 晚改：老师反馈“字太小、大字压在画上太乱、下次见生硬”）
+ * 画：放在中间画框里，不在画上叠大字；关键字只在字幕里用朱色加粗。
+ * 字：原文一律用楷体（文楷），课堂投影按教室后排看得清来定字号。 */
+.picover .cap{font-size:28px;left:360px;top:70px}
+.picover .line{left:300px;width:1120px;top:752px;padding:10px 28px;text-align:center;
+  font-family:var(--f-brush);font-size:40px;line-height:1.8;letter-spacing:.06em;color:#26221c;
+  background:rgba(250,245,232,.94);border-top:3px solid #a3382a;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.picover .line ruby rt{font-family:var(--f-ui);font-size:.42em;color:#a3382a;letter-spacing:0}
+/* 原文卷轴：一句一行，楷体大字，拼音朱色 */
+.textpane{padding:24px 56px;justify-content:center;align-items:center}
+.textpane .para{font-family:var(--f-brush);font-size:54px;line-height:1.95;letter-spacing:.06em}
+.textpane .para .pl{display:none}
+.textpane .sen{display:block;white-space:nowrap}
+.textpane ruby rt{font-family:var(--f-ui);font-size:.36em;color:#a3382a;letter-spacing:0}
+/* 两段并排（整段齐读）：分两栏 */
+.textpane:has(.para.sm){flex-direction:row;gap:36px;padding:24px 26px}
+.textpane .para.sm{font-size:40px;line-height:2.1;letter-spacing:0}
+/* 结束：整屏蒙版，字放在蒙版上 */
+.heroover:has(.bye){background:radial-gradient(ellipse at center,rgba(30,22,14,.55),rgba(20,14,8,.82))}
+.heroover .bye{top:300px;font-size:120px;letter-spacing:.3em;color:#f6efe0;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.heroover .bye::after{content:"下一课　兰芝出门";display:block;margin-top:28px;text-align:center;font-size:40px;letter-spacing:.4em;color:#e8d9b8}
+/* 题卡：字放大、楷体（内容多时引擎会自动缩小） */
+.lay-exam .cardpane{font-size:58px}
+.cardpane .qt,.cardpane .cq,.cardpane .cb,.cardpane .cl{font-family:var(--f-brush)}
+.cardpane .cols .cl{font-size:.9em;line-height:1.6}
