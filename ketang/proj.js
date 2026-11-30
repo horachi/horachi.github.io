@@ -839,6 +839,15 @@
 
   /* ---------- 主流程 ---------- */
   var cur = -1, TOKEN = 0, auto = store.get("auto", true), autoTimer = null;
+  /* 暂停（11-30 老师要求）：按 P 或点“暂停”——声音停、不自动往下走；再按一次，从这一步重新播放 */
+  var paused = false;
+  function togglePause() {
+    paused = !paused;
+    var pb = $("#pause");
+    if (paused) { TOKEN++; clearTimeout(autoTimer); stopVoice(); if (typeof finishTyping === "function") finishTyping(); if (timer) timer.paused = true; toast("已暂停：按 P 或点“继续播放”"); }
+    else { if (timer) timer.paused = false; toast("继续"); go(cur); }
+    if (pb) { pb.textContent = paused ? "▶ 继续播放" : "⏸ 暂停"; pb.setAttribute("aria-pressed", paused); }
+  }
   function stateAt(n) {
     var sg = STEPS[n]._seg, v = null, board = [], corner = "", fanIn = false;
     for (var i = 0; i <= n; i++) {
@@ -940,7 +949,7 @@
       var nextSeg = !last && STEPS[n + 1]._seg !== st._seg;
       if (nextSeg) { setTip((st.copy ? "抄好了再点“继续”。" : "本环节结束。") + "下一环节：" + L.segments[STEPS[n + 1]._seg].t + "。准备好了点“继续”。"); $("#next").classList.add("pulse"); return; }
       if (stop) { if (!st.timer) $("#next").classList.add("pulse"); return; }
-      if (auto) autoTimer = setTimeout(function () { if (token === TOKEN) go(n + 1); }, st.note ? 2600 : 900);
+      if (auto && !paused) autoTimer = setTimeout(function () { if (token === TOKEN && !paused) go(n + 1); }, st.note ? 2600 : 900);
       else $("#next").classList.add("pulse");
     });
     store.set("pos", n);
@@ -976,6 +985,7 @@
     });
   }
   function next() {
+    if (paused) { paused = false; var pb0 = $("#pause"); if (pb0) { pb0.textContent = "⏸ 暂停"; pb0.setAttribute("aria-pressed", false); } }
     if (typing) { finishTyping(); return; }
     if (cur < STEPS.length - 1) go(cur + 1);
     else location.href = L.homeHref || "../index.html";   /* 最后一步点“完 · 回首页”，回到课程首页 */
@@ -984,6 +994,7 @@
 
   /* ---------- 控件 ---------- */
   $("#next").onclick = next; $("#prev").onclick = prev;
+  var pauseBtn = $("#pause"); if (pauseBtn) pauseBtn.onclick = function () { if ($(".cover").hidden) togglePause(); };
   var homeBtn = $("#home"); if (homeBtn) homeBtn.onclick = function () { location.href = L.homeHref || "../index.html"; };
   txtEl.onclick = next;
   var autoBtn = $("#auto"), sndBtn = $("#snd");
@@ -1011,7 +1022,7 @@
     else if (k === "f" || k === "F") $("#full").click();
     else if (k === "n" || k === "N") { if ($(".cue [data-call=more]")) nextCall(TOKEN); }
     else if (k === "r" || k === "R") nudge(TOKEN);
-    else if (k === "p" || k === "P") { if (timer) { timer.paused = !timer.paused; toast(timer.paused ? "计时暂停" : "计时继续"); } }
+    else if (k === "p" || k === "P") { e.preventDefault(); togglePause(); }
   });
 
   var toastT = null;
