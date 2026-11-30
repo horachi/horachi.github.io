@@ -373,6 +373,7 @@
     var prev = curVisKey ? JSON.parse(curVisKey.slice(0, curVisKey.lastIndexOf("|")) || "null") : null;
     curVisKey = key; curBoardKey = bkey;
     vis.innerHTML = ""; heroEl.innerHTML = ""; picEl.innerHTML = "";
+    stage.classList.remove("immersive", "lb-on");
     if (!v) return;
     if (v.type === "hero" || v.type === "end") {
       setScene(v.scene || (v.type === "end" ? "lake.webp" : "tower.webp"), false);
@@ -388,6 +389,8 @@
     }
     if (v.type === "pic") {
       setScene(v.img, false);
+      stage.classList.toggle("immersive", !!v.full);   /* 11-30 沉浸场景（六年级李白课起用）：整屏场景图，老师与伴学退到画外 */
+      stage.classList.toggle("lb-on", !!v.lb);
       var h = '<div class="cap">' + esc((v.cap || "").replace(/（示意）/, "")) + (/示意/.test(v.cap || "") ? "<b>示意</b>" : "") + "</div>";
       if (v.big) h += '<div class="big">' + v.big.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div>";
       if (v.line) { var ln = L.lineRuby ? rubyfy(v.line) : esc(v.line);   /* lineRuby：字幕也标拼音（孔雀东南飞起用；其他课不受影响） */ (v.big || []).forEach(function (c) { ln = ln.split(c).join("<b>" + c + "</b>"); }); h += '<div class="line">' + ln + "</div>"; }
