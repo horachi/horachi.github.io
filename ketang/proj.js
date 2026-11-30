@@ -912,7 +912,7 @@
     });
     $("#prev").disabled = n === 0;
     var last = n === STEPS.length - 1;
-    $("#next").textContent = last ? "完" : "继续 ▶";
+    $("#next").textContent = last ? "完 · 回首页" : "继续 ▶";
     // 步骤本身
     var run;
     var pr = promptOf(st);
@@ -975,11 +975,13 @@
   function next() {
     if (typing) { finishTyping(); return; }
     if (cur < STEPS.length - 1) go(cur + 1);
+    else location.href = L.homeHref || "../index.html";   /* 最后一步点“完 · 回首页”，回到课程首页 */
   }
   function prev() { if (cur > 0) go(cur - 1); }
 
   /* ---------- 控件 ---------- */
   $("#next").onclick = next; $("#prev").onclick = prev;
+  var homeBtn = $("#home"); if (homeBtn) homeBtn.onclick = function () { location.href = L.homeHref || "../index.html"; };
   txtEl.onclick = next;
   var autoBtn = $("#auto"), sndBtn = $("#snd");
   function paintToggles() { autoBtn.setAttribute("aria-pressed", auto); autoBtn.textContent = auto ? "自动播放：开" : "自动播放：关"; sndBtn.setAttribute("aria-pressed", soundOn); sndBtn.textContent = soundOn ? "声音：开" : "声音：关"; }
