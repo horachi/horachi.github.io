@@ -1,0 +1,17 @@
+/* 六年级《李白》剧场版版式（11-30）：在 proj-kq.css 之上再调
+ * 老师反馈：字太小；字幕、拼音不能压在画上；“下次见”要有蒙版。
+ * 画框：y 70–600；原文字幕：画框下方 626 起，楷体 50px；对话：底部 204px 高，楷体 41px。 */
+.picover .cap{font-size:32px;left:350px;top:72px;padding:16px 9px}
+.picover .line{left:330px;width:1100px;top:626px;padding:6px 24px 12px;font-size:50px;line-height:1.85;
+  background:rgba(250,245,232,.97);border-top:3px solid #a3382a}
+.picover .line ruby rt{font-size:.4em}
+.lay-exam .dlg{height:204px;padding:18px 40px 12px 112px}
+.lay-exam .dlg .who{font-size:28px;width:60px}
+.lay-exam .dlg .txt{font-size:41px;line-height:1.42}
+.lay-exam .dlg .txt.note{font-size:38px}
+.dlg .tip{font-size:22px}
+.lay-exam .cue .ct .cn{font-size:24px}
+/* 画框图按 1:1 显示（不做推拉镜头），画框、字幕位置才准，不会切到画 */
+.scene{inset:0;animation:none}
+.picover .cap{max-height:540px}
+.lay-exam .cue .ct{line-height:1.12}
