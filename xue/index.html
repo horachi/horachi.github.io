@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回家学习 · Hora 中文</title>
+<link rel="stylesheet" href="xue.css?v=1208a">
+</head><body><main>
+<header class="top"><span class="seal">弦<br>歌</span><h1>回家学习</h1><span class="who" id="who"></span></header>
+
+<section class="card" id="login" hidden>
+  <h2 class="kai" style="margin-top:0">登录</h2>
+  <p class="muted">输入老师给你的代码，例如 <b>G4-1234</b>。</p>
+  <label for="code">我的代码</label><input type="text" id="code" autocomplete="username" autocapitalize="characters" placeholder="G4-1234">
+  <div id="pwBox"><label for="pw">我的密码</label><input type="password" id="pw" autocomplete="current-password"></div>
+  <div id="setBox" hidden>
+    <p><b id="hello"></b>，这是你第一次登录。请给自己设一个密码（至少 4 位），别告诉别人。</p>
+    <label for="np1">设一个密码</label><input type="password" id="np1" autocomplete="new-password">
+    <label for="np2">再输一遍</label><input type="password" id="np2" autocomplete="new-password">
+  </div>
+  <label style="display:flex;gap:8px;align-items:center;color:inherit"><input type="checkbox" id="remember" checked style="width:auto"> 在这台电脑上记住我</label>
+  <p style="margin-top:14px"><button class="btn" id="go" type="button">进入</button></p>
+  <div class="err" id="err"></div>
+  <p class="muted">忘了密码？请找老师重设。</p>
+</section>
+
+<section id="home" hidden>
+  <div class="card" id="trialNote" hidden><b>本机试用模式：</b>还没连上老师的后台，作业只存在这台电脑上。试用代码：G4-1001 或 G6-1001。</div>
+  <div class="lessons" id="list"></div>
+  <p style="margin-top:20px"><button class="btn ghost sm" id="out" type="button">退出登录</button>　<a class="muted" href="../">← 回课程首页</a></p>
+</section>
+</main>
+<script src="config.js?v=1208a"></script><script src="xue.js?v=1208a"></script><script src="lessons.js?v=1208a"></script>
+<script>
+(function () {
+  var $ = X.$, code0 = "", first = false;
+  if (X.trial()) $("#trialNote").hidden = false;
+  function showLogin() { $("#login").hidden = false; $("#home").hidden = true; }
+  function go() {
+    var code = $("#code").value.trim().toUpperCase(), err = $("#err"); err.textContent = "";
+    if (!code) { err.textContent = "请先输入代码。"; return; }
+    var body = { code: code };
+    if (first && code === code0) {
+      var a = $("#np1").value, b = $("#np2").value;
+      if (a.length < 4) { err.textContent = "密码至少 4 位。"; return; }
+      if (a !== b) { err.textContent = "两次输入的密码不一样。"; return; }
+      body.newpw = a;
+    } else body.pw = $("#pw").value;
+    $("#go").disabled = true;
+    X.api("login", body).then(function (r) {
+      $("#go").disabled = false;
+      if (!r.ok) { err.textContent = X.errText(r.err); return; }
+      if (r.needSet) { first = true; code0 = code; $("#pwBox").hidden = true; $("#setBox").hidden = false; $("#hello").textContent = r.name; $("#np1").focus(); return; }
+      X.setMe({ code: r.code || code, pw: body.newpw || body.pw, name: r.name, klass: r.klass }, $("#remember").checked);
+      home();
+    });
+  }
+  $("#go").onclick = go;
+  ["#code", "#pw", "#np2"].forEach(function (s) { $(s).addEventListener("keydown", function (e) { if (e.key === "Enter") go(); }); });
+  $("#out").onclick = X.logout;
+
+  function home() {
+    var m = X.me(); if (!m) return showLogin();
+    $("#login").hidden = true; $("#home").hidden = false; $("#who").textContent = m.name + "（" + m.code + "）";
+    $("#list").innerHTML = '<p class="muted">正在读取……</p>';
+    X.api("state", { code: m.code, pw: m.pw }).then(function (r) {
+      if (!r.ok) { if (r.err === "badpw" || r.err === "nopw" || r.err === "nocode") { X.logout(); return; } $("#list").textContent = X.errText(r.err); return; }
+      var klass = String(r.klass || m.klass || "").toUpperCase();
+      $("#list").innerHTML = XUE_LESSONS.filter(function (L) { return L.klass === klass; }).map(function (L) {
+        var p = (r.progress || {})[L.id] || {}, rv = (r.reviews || {})[L.id];
+        var d = function (on, t, cls) { return '<span class="dot ' + (on ? (cls || "done") : "") + '">' + (on ? "✓ " : "") + t + "</span>"; };
+        var rvTxt = rv ? (rv.status === "通过" ? '<span class="dot done">老师：通过</span>' : rv.status === "再读" ? '<span class="dot warn">老师：再读一次</span>' : '<span class="dot">录音已交，老师还没听</span>') : "";
+        var inner = '<h3>' + X.esc(L.title) + '</h3><div class="muted">' + X.esc(L.sub) + '</div>' +
+          (L.ready ? '<div class="dots">' + d(p.s1, "预习") + d(p.s2, "跟读录音") + d(p.s3, "字词检测" + (p.s3 ? " " + p.s3.best + "/" + p.s3.total : "")) + d(p.s4, "背诵" + (p.s4 ? "：" + p.s4 : ""), p.s4 === "会背" ? "done" : "warn") + rvTxt + '</div>'
+                   : '<div class="dots"><span class="dot">即将上线</span></div>');
+        return L.ready ? '<a class="card lesson" href="ke.html?l=' + L.id + '">' + inner + '</a>' : '<div class="card lesson" style="opacity:.6">' + inner + '</div>';
+      }).join("") || '<p class="muted">你的班级还没有课。</p>';
+    });
+  }
+  if (X.me()) home(); else showLogin();
+})();
+</script>
+</body></html>

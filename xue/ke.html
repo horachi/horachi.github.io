@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>回家学习 · Hora 中文</title>
+<link rel="stylesheet" href="xue.css?v=1208a">
+</head><body><main>
+<header class="top"><a class="btn ghost sm" href="index.html">← 我的课</a><h1 id="title"></h1><span class="who" id="who"></span></header>
+<div class="muted" id="sub" style="margin:-8px 0 6px"></div>
+<nav class="tabs" id="tabs"></nav>
+
+<!-- ① 预习 -->
+<section class="step" id="st1" hidden>
+  <div class="card">
+    <h2 class="kai" style="margin-top:0">① 预习：听一听，读一读</h2>
+    <p class="muted">点 ▶ 听一句；点“从头听”听全部。红色小字是重点字的拼音。</p>
+    <p><button class="btn soft" id="playAll" type="button">▶ 从头听</button> <button class="btn soft" id="stopAll" type="button">■ 停</button></p>
+    <div class="poem" id="readBox"></div>
+  </div>
+  <div class="card">
+    <h2 class="kai" style="margin-top:0">重点字词</h2>
+    <p class="muted">点卡片听读音。</p>
+    <div class="words" id="wordBox"></div>
+  </div>
+  <p><button class="btn ok" id="done1" type="button">我预习好了 ✓</button></p>
+</section>
+
+<!-- ② 跟读录音 -->
+<section class="step" id="st2" hidden>
+  <div class="card">
+    <h2 class="kai" style="margin-top:0">② 跟读：听一句，读一句</h2>
+    <p class="muted">每一句先点 ▶ 听，再自己大声读一遍。全部读顺了，再到下面录音。</p>
+    <div class="poem" id="followBox"></div>
+  </div>
+  <div class="card">
+    <h2 class="kai" style="margin-top:0">录音交给老师</h2>
+    <p class="muted">把下面这一段完整读一遍。读完可以先听一听，不满意就重录；满意了再点“交给老师”。</p>
+    <div class="poem" id="recText" style="font-size:28px;line-height:2"></div>
+    <div class="rec" style="margin-top:10px">
+      <button class="btn" id="recBtn" type="button">🎙 开始录音</button>
+      <span class="t" id="recT">0:00</span>
+      <audio id="recPlay" controls hidden></audio>
+      <button class="btn ok" id="sendBtn" type="button" disabled>交给老师</button>
+    </div>
+    <div class="err" id="recErr"></div>
+    <div id="reviewBox"></div>
+  </div>
+</section>
+
+<!-- ③ 字词检测 -->
+<section class="step" id="st3" hidden>
+  <div class="card">
+    <h2 class="kai" style="margin-top:0">③ 字词检测</h2>
+    <p class="muted">做完点“交卷”，马上知道对错。可以重做，老师看你最好的一次和最后一次。</p>
+    <div id="quizBox"></div>
+    <p><button class="btn" id="submitQ" type="button">交卷</button> <button class="btn soft" id="redoQ" type="button" hidden>再做一次</button></p>
+    <div id="quizRes"></div>
+  </div>
+</section>
+
+<!-- ④ 背诵自测 -->
+<section class="step" id="st4" hidden>
+  <div class="card">
+    <h2 class="kai" style="margin-top:0">④ 背诵自测</h2>
+    <p class="muted">每句只留开头。先自己背一遍，再点“看原文”对一对。</p>
+    <div class="recite" id="reciteBox"></div>
+    <p><button class="btn soft" id="showFull" type="button">看原文</button></p>
+    <p>我背得：<button class="btn ok" id="selfOk" type="button">会背了</button> <button class="btn soft" id="selfNo" type="button">还不熟</button></p>
+  </div>
+</section>
+<div class="toast" hidden></div>
+</main>
+<script src="config.js?v=1208a"></script><script src="xue.js?v=1208a"></script><script src="lessons.js?v=1208a"></script>
+<script>
+(function () {
+  var $ = X.$, me = X.me();
+  if (!me) { location.href = "index.html"; return; }
+  var id = (location.search.match(/[?&]l=([\w-]+)/) || [])[1];
+  var s1 = document.createElement("script"); s1.src = "data/" + id + ".js?v=1208a";
+  var s2 = document.createElement("script"); s2.src = "audio/" + id + "/map.js?v=1208a";
+  var loaded = 0; s1.onload = s2.onload = function () { if (++loaded === 2) start(); }; s2.onerror = function () { window.XUE_AUDIO = {}; if (++loaded === 2) start(); };
+  s1.onerror = function () { document.body.innerHTML = "<p style='padding:30px'>这一课还没有上线。<a href='index.html'>返回</a></p>"; };
+  document.head.appendChild(s1); document.head.appendChild(s2);
+
+  var D, P = {}, AU = new Audio(), queue = [];
+  function audioOf(t) { var f = (window.XUE_AUDIO || {})[t]; return f ? "audio/" + id + "/" + f : null; }
+  function play(t, el, cb) {
+    var src = audioOf(t); document.querySelectorAll(".ln.on").forEach(function (x) { x.classList.remove("on"); });
+    if (!src) { X.toast("这一句还没有录音"); if (cb) cb(); return; }
+    if (el) el.classList.add("on");
+    AU.onended = function () { if (el) el.classList.remove("on"); if (cb) cb(); }; AU.src = src; AU.play().catch(function () {});
+  }
+  function stopAll() { queue = []; AU.pause(); AU.onended = null; document.querySelectorAll(".ln.on").forEach(function (x) { x.classList.remove("on"); }); }
+  function save(data) { for (var k in data) P[k] = data[k]; return X.api("save", { code: me.code, pw: me.pw, lesson: id, data: data }).then(function (r) { if (!r.ok) X.toast("没存上：" + X.errText(r.err)); return r; }); }
+
+  function start() {
+    D = window.XUE_DATA; document.title = D.title + " · 回家学习";
+    $("#title").textContent = D.title; $("#sub").textContent = D.sub; $("#who").textContent = me.name;
+    X.api("state", { code: me.code, pw: me.pw }).then(function (r) {
+      if (!r.ok && (r.err === "badpw" || r.err === "nocode")) { X.logout(); return; }
+      P = (r.progress || {})[id] || {}; review((r.reviews || {})[id]); tabs(); show(Number(X.store.get("tab_" + id, 1)));
+    });
+    // ① 预习
+    var lines = function (arr, box) {
+      box.innerHTML = arr.map(function (t, i) { return '<div class="ln" data-i="' + i + '"><button class="play" type="button" aria-label="听这一句">▶</button><span>' + X.ruby(t, D.ruby) + '</span></div>'; }).join("");
+      box.querySelectorAll(".ln").forEach(function (ln) { ln.querySelector(".play").onclick = function () { stopAll(); play(arr[+ln.dataset.i], ln); }; });
+    };
+    lines(D.read, $("#readBox")); lines(D.follow, $("#followBox"));
+    $("#playAll").onclick = function () {
+      stopAll(); var lns = $("#readBox").querySelectorAll(".ln"); queue = D.read.map(function (t, i) { return [t, lns[i]]; });
+      (function nx() { var q = queue.shift(); if (q) play(q[0], q[1], function () { setTimeout(nx, 500); }); })();
+    };
+    $("#stopAll").onclick = stopAll;
+    $("#wordBox").innerHTML = D.words.map(function (w, i) { return '<div class="word" data-i="' + i + '" role="button" tabindex="0"><b>' + X.esc(w.w) + '</b> <span class="py">' + X.esc(w.py) + '</span><div class="m">' + X.esc(w.m) + '</div></div>'; }).join("");
+    $("#wordBox").querySelectorAll(".word").forEach(function (el) { el.onclick = function () { stopAll(); play("词:" + D.words[+el.dataset.i].w); }; });
+    $("#done1").onclick = function () { save({ s1: true }).then(function () { X.toast("预习完成！下一步：跟读录音"); tabs(); show(2); }); };
+    // ② 录音
+    $("#recText").innerHTML = D.follow.map(function (t) { return "<div>" + X.ruby(t, D.ruby) + "</div>"; }).join("");
+    recorder();
+    // ③ 检测
+    quiz();
+    // ④ 背诵
+    var pre = function (t) { return t.split(/([，。！？；：])/).map(function (p) { return /[，。！？；：]/.test(p) || !p ? p : p.slice(0, 2) + "……"; }).join(""); };
+    $("#reciteBox").innerHTML = D.follow.map(function (t) { return '<div><span class="pre">' + X.esc(pre(t)) + '</span><span class="full" hidden>' + X.esc(t) + '</span></div>'; }).join("");
+    $("#showFull").onclick = function () { var on = $("#reciteBox .full").hidden; $("#reciteBox").querySelectorAll(".full").forEach(function (x) { x.hidden = !on; }); $("#reciteBox").querySelectorAll(".pre").forEach(function (x) { x.hidden = on; }); this.textContent = on ? "收起原文" : "看原文"; };
+    $("#selfOk").onclick = function () { save({ s4: "会背" }).then(function () { X.toast("真棒！"); tabs(); }); };
+    $("#selfNo").onclick = function () { save({ s4: "还不熟" }).then(function () { X.toast("明天早读再背一遍"); tabs(); }); };
+  }
+
+  function tabs() {
+    var names = ["预习", "跟读录音", "字词检测", "背诵自测"], done = [P.s1, P.s2, P.s3, P.s4];
+    $("#tabs").innerHTML = names.map(function (n, i) { return '<div class="tab" data-s="' + (i + 1) + '">' + (done[i] ? '<span class="ck">✓</span> ' : (i + 1) + " ") + n + "</div>"; }).join("");
+    $("#tabs").querySelectorAll(".tab").forEach(function (t) { t.onclick = function () { show(+t.dataset.s); }; });
+    var cur = Number(X.store.get("tab_" + id, 1)); var on = $("#tabs .tab[data-s='" + cur + "']"); if (on) on.classList.add("on");
+  }
+  function show(n) {
+    stopAll(); X.store.set("tab_" + id, n);
+    for (var i = 1; i <= 4; i++) $("#st" + i).hidden = i !== n;
+    $("#tabs").querySelectorAll(".tab").forEach(function (t) { t.classList.toggle("on", +t.dataset.s === n); });
+    window.scrollTo(0, 0);
+  }
+  function review(rv) {
+    if (!rv) return;
+    var cls = rv.status === "再读" ? "review again" : "review";
+    $("#reviewBox").innerHTML = '<div class="' + cls + '"><b>' + (rv.status === "通过" ? "老师：通过 ✓" : rv.status === "再读" ? "老师：请再读一次" : "录音已交，老师还没听") + "</b>" + (rv.comment ? "<div>" + X.esc(rv.comment) + "</div>" : "") + "</div>";
+  }
+
+  function recorder() {
+    var btn = $("#recBtn"), t = $("#recT"), au = $("#recPlay"), send = $("#sendBtn"), errEl = $("#recErr"), rec = null, blob = null, sec = 0, tm = null, mime = "";
+    if (!window.MediaRecorder || !navigator.mediaDevices) { btn.disabled = true; errEl.textContent = "这个浏览器不能录音。请用电脑上的 Chrome，或手机上的 Safari / Chrome。"; return; }
+    btn.onclick = function () {
+      errEl.textContent = "";
+      if (rec && rec.state === "recording") { rec.stop(); return; }
+      stopAll();
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+        var chunks = []; mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].filter(function (x) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x); })[0] || "";
+        try { rec = new MediaRecorder(st, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : {}); } catch (e) { rec = new MediaRecorder(st); }
+        rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          clearInterval(tm); st.getTracks().forEach(function (x) { x.stop(); });
+          blob = new Blob(chunks, { type: String(rec.mimeType || mime || "audio/webm").split(";")[0] });
+          au.src = URL.createObjectURL(blob); au.hidden = false; send.disabled = false;
+          btn.classList.remove("on"); btn.textContent = "🎙 重新录";
+        };
+        rec.start(); sec = 0; t.textContent = "0:00"; btn.classList.add("on"); btn.textContent = "■ 停止"; send.disabled = true; au.hidden = true;
+        tm = setInterval(function () { sec++; t.textContent = Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2); if (sec >= 300) rec.stop(); }, 1000);
+      }).catch(function () { errEl.textContent = "没能打开麦克风。请在浏览器地址栏旁边，允许这个网站使用麦克风，再点一次。"; });
+    };
+    send.onclick = function () {
+      if (!blob) return;
+      if (sec < 5) { errEl.textContent = "录音太短了，请把整段读完再交。"; return; }
+      send.disabled = true; send.textContent = "正在上传……";
+      X.blobToB64(blob).then(function (b64) {
+        return X.api("audio", { code: me.code, pw: me.pw, lesson: id, mime: blob.type, b64: b64, dur: sec });
+      }).then(function (r) {
+        send.textContent = "交给老师";
+        if (!r.ok) { send.disabled = false; errEl.textContent = "没传上去：" + X.errText(r.err) + "，请再点一次。"; return; }
+        save({ s2: true }); X.toast("交上去了！老师会听。"); review({ status: "", comment: "" }); tabs();
+      });
+    };
+  }
+
+  function quiz() {
+    var box = $("#quizBox"), ans = {};
+    function render() {
+      ans = {};
+      box.innerHTML = D.quiz.map(function (q, i) {
+        var head = '<div class="qt">' + (i + 1) + ". " + X.esc(q.q) + "</div>";
+        if (q.fill) return '<div class="q" data-i="' + i + '">' + head + '<input type="text" style="max-width:320px" aria-label="答案"><div class="exp" hidden></div></div>';
+        return '<div class="q" data-i="' + i + '">' + head + '<div class="opts">' + q.opts.map(function (o, j) { return '<button class="opt" type="button" data-j="' + j + '">' + X.esc(o) + "</button>"; }).join("") + '</div><div class="exp" hidden></div></div>';
+      }).join("");
+      box.querySelectorAll(".q").forEach(function (qe) {
+        qe.querySelectorAll(".opt").forEach(function (b) { b.onclick = function () { qe.querySelectorAll(".opt").forEach(function (x) { x.classList.remove("sel"); }); b.classList.add("sel"); ans[qe.dataset.i] = +b.dataset.j; }; });
+      });
+      $("#submitQ").hidden = false; $("#redoQ").hidden = true; $("#quizRes").innerHTML = "";
+    }
+    render();
+    $("#submitQ").onclick = function () {
+      var right = 0, wrong = [];
+      box.querySelectorAll(".q").forEach(function (qe) {
+        var i = +qe.dataset.i, q = D.quiz[i], ok;
+        if (q.fill) { var v = qe.querySelector("input").value.replace(/\s/g, ""); ok = [].concat(q.fill).some(function (a) { return a === v; }); qe.querySelector("input").style.borderColor = ok ? "var(--ok)" : "var(--zhu)"; }
+        else { ok = ans[i] === q.ans; qe.querySelectorAll(".opt").forEach(function (b, j) { b.disabled = true; if (j === q.ans) b.classList.add("right"); else if (j === ans[i]) b.classList.add("wrong"); }); }
+        var ex = qe.querySelector(".exp"); ex.hidden = false; ex.innerHTML = (ok ? "✓ 对了。" : "✗ 正确答案：" + X.esc(q.fill ? [].concat(q.fill)[0] : q.opts[q.ans]) + "。") + (q.exp ? " " + X.esc(q.exp) : "");
+        if (ok) right++; else wrong.push(i + 1);
+      });
+      var total = D.quiz.length, best = Math.max(right, (P.s3 && P.s3.best) || 0);
+      $("#quizRes").innerHTML = '<p class="score">' + right + " / " + total + "</p>" + (wrong.length ? '<p class="muted">错了第 ' + wrong.join("、") + " 题，看看上面的正确答案，再做一次。</p>" : "<p>全对！</p>");
+      $("#submitQ").hidden = true; $("#redoQ").hidden = false;
+      save({ s3: { best: best, last: right, total: total, wrong: wrong, times: ((P.s3 && P.s3.times) || 0) + 1 } }).then(tabs);
+    };
+    $("#redoQ").onclick = function () { render(); window.scrollTo(0, $("#st3").offsetTop); };
+  }
+})();
+</script>
+</body></html>

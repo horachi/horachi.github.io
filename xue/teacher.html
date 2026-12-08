@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>老师后台 · 回家学习</title>
+<link rel="stylesheet" href="xue.css?v=1208a">
+</head><body><main style="max-width:1200px">
+<header class="top"><span class="seal">弦<br>歌</span><h1>老师后台</h1><span class="who" id="mode"></span></header>
+
+<section class="card" id="login" hidden>
+  <label for="tpw" id="tlab">老师密码</label><input type="password" id="tpw" autocomplete="current-password" style="max-width:360px">
+  <div id="tset" hidden><p>第一次使用：请设一个老师密码（至少 6 位），之后用它进后台。</p>
+    <label for="t1">设老师密码</label><input type="password" id="t1" autocomplete="new-password" style="max-width:360px">
+    <label for="t2">再输一遍</label><input type="password" id="t2" autocomplete="new-password" style="max-width:360px"></div>
+  <p><button class="btn" id="tgo" type="button">进入后台</button></p><div class="err" id="terr"></div>
+</section>
+
+<section id="main" hidden>
+  <div class="card">
+    <h2 class="kai" style="margin-top:0">录音（最新的在上面）</h2>
+    <p class="muted">点 ▶ 听；听完点“通过”或“再读”，可以写一句话，孩子下次登录就看得到。</p>
+    <p><label style="display:inline;margin:0">只看：</label>
+      <select id="fLesson" style="width:auto;font-size:17px"></select>
+      <select id="fStatus" style="width:auto;font-size:17px"><option value="">全部</option><option value="new">还没听</option><option value="通过">通过</option><option value="再读">再读</option></select></p>
+    <div id="recs"></div>
+  </div>
+  <div class="card">
+    <h2 class="kai" style="margin-top:0">进度总表</h2>
+    <p class="muted">每格：预、录、测（分数）、背。</p>
+    <div style="overflow-x:auto" id="matrix"></div>
+  </div>
+  <div class="card">
+    <h2 class="kai" style="margin-top:0">学生与代码</h2>
+    <div style="overflow-x:auto" id="stus"></div>
+    <h3>添加学生</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input type="text" id="nName" placeholder="名字，例如 何心 David" style="max-width:280px">
+      <select id="nClass" style="width:auto"><option>G4</option><option>G6</option></select>
+      <button class="btn" id="nAdd" type="button">添加并生成代码</button>
+    </div>
+    <p><button class="btn soft sm" id="copyCodes" type="button">复制全部“名字—代码”</button></p>
+  </div>
+  <p><button class="btn ghost sm" id="tout" type="button">退出后台</button></p>
+</section>
+<div class="toast" hidden></div>
+</main>
+<script src="config.js?v=1208a"></script><script src="xue.js?v=1208a"></script><script src="lessons.js?v=1208a"></script>
+<script>
+(function () {
+  var $ = X.$, tpw = null, D = null, setting = false;
+  $("#mode").textContent = X.trial() ? "本机试用模式（还没连上 Google 表格）" : "";
+  function tget() { try { return sessionStorage.getItem("xue_tpw"); } catch (e) { return null; } }
+  function tset(v) { try { v ? sessionStorage.setItem("xue_tpw", v) : sessionStorage.removeItem("xue_tpw"); } catch (e) {} }
+  function login() {
+    var err = $("#terr"); err.textContent = "";
+    var body = {};
+    if (setting) { var a = $("#t1").value, b = $("#t2").value; if (a.length < 6) { err.textContent = "至少 6 位。"; return; } if (a !== b) { err.textContent = "两次不一样。"; return; } body.newtpw = a; }
+    else body.tpw = $("#tpw").value;
+    X.api("tlogin", body).then(function (r) {
+      if (!r.ok) { err.textContent = X.errText(r.err); return; }
+      if (r.needSet) { setting = true; $("#tset").hidden = false; $("#tpw").hidden = true; $("#tlab").hidden = true; return; }
+      tpw = body.newtpw || body.tpw; tset(tpw); load();
+    });
+  }
+  $("#tgo").onclick = login; $("#tpw").addEventListener("keydown", function (e) { if (e.key === "Enter") login(); });
+  $("#tout").onclick = function () { tset(null); location.reload(); };
+  $("#fLesson").innerHTML = '<option value="">全部课</option>' + XUE_LESSONS.map(function (L) { return '<option value="' + L.id + '">' + X.esc(L.title) + "</option>"; }).join("");
+  $("#fLesson").onchange = $("#fStatus").onchange = function () { renderRecs(); };
+
+  function load() {
+    $("#login").hidden = true; $("#main").hidden = false;
+    X.api("tlist", { tpw: tpw }).then(function (r) {
+      if (!r.ok) { tset(null); $("#login").hidden = false; $("#main").hidden = true; $("#terr").textContent = X.errText(r.err); return; }
+      D = r; renderRecs(); renderMatrix(); renderStus();
+    });
+  }
+  var LT = {}; XUE_LESSONS.forEach(function (L) { LT[L.id] = L.title; });
+  function fmt(t) { var d = new Date(t); return isNaN(d) ? t : (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function renderRecs() {
+    var fl = $("#fLesson").value, fs = $("#fStatus").value;
+    var list = D.recs.slice().reverse().filter(function (r) { return (!fl || r.lesson === fl) && (!fs || (fs === "new" ? !r.status : r.status === fs)); });
+    $("#recs").innerHTML = list.length ? list.map(function (r) {
+      var pill = r.status === "通过" ? '<span class="pill ok">通过</span>' : r.status === "再读" ? '<span class="pill again">再读</span>' : '<span class="pill new">还没听</span>';
+      return '<div class="q" data-row="' + r.row + '"><b>' + X.esc(r.name) + "</b> · " + X.esc(LT[r.lesson] || r.lesson) + ' <span class="muted">' + fmt(r.time) + (r.dur ? " · " + r.dur + " 秒" : "") + "</span> " + pill +
+        '<div class="rec" style="margin-top:6px"><button class="btn soft sm" data-play="' + X.esc(r.id) + '" type="button">▶ 听</button><audio controls hidden></audio>' +
+        '<input type="text" class="cm" value="' + X.esc(r.comment || "") + '" placeholder="写一句话给孩子（可不写）" style="max-width:420px;font-size:17px;padding:6px 10px">' +
+        '<button class="btn ok sm" data-st="通过" type="button">通过</button><button class="btn sm" data-st="再读" type="button" style="background:#b26b00">再读一次</button></div></div>';
+    }).join("") : '<p class="muted">还没有录音。</p>';
+    $("#recs").querySelectorAll(".q").forEach(function (q) {
+      var au = q.querySelector("audio");
+      q.querySelector("[data-play]").onclick = function () {
+        var b = this; b.disabled = true; b.textContent = "加载中……";
+        X.api("taudio", { tpw: tpw, id: b.dataset.play }).then(function (r) {
+          b.disabled = false; b.textContent = "▶ 听";
+          if (!r.ok) { X.toast(X.errText(r.err)); return; }
+          var bin = atob(r.b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          au.src = URL.createObjectURL(new Blob([arr], { type: r.mime || "audio/webm" })); au.hidden = false; b.hidden = true; au.play().catch(function () {});
+        });
+      };
+      q.querySelectorAll("[data-st]").forEach(function (b) {
+        b.onclick = function () {
+          var row = +q.dataset.row, st = b.dataset.st, cm = q.querySelector(".cm").value;
+          X.api("trev", { tpw: tpw, row: row, status: st, comment: cm }).then(function (r) {
+            if (!r.ok) { X.toast(X.errText(r.err)); return; }
+            D.recs.forEach(function (x) { if (x.row === row) { x.status = st; x.comment = cm; } }); X.toast("已保存：" + st); renderRecs();
+          });
+        };
+      });
+    });
+  }
+  function renderMatrix() {
+    var ks = ["G4", "G6"], h = "";
+    ks.forEach(function (k) {
+      var ls = XUE_LESSONS.filter(function (L) { return L.klass === k && L.ready; }), ss = D.students.filter(function (s) { return String(s.klass).toUpperCase() === k; });
+      if (!ls.length || !ss.length) return;
+      h += '<table class="grid" style="margin-bottom:14px"><tr><th>' + k + "</th>" + ls.map(function (L) { return "<th>" + X.esc(L.title.replace("孔雀东南飞 · ", "")) + "</th>"; }).join("") + "</tr>";
+      ss.forEach(function (s) {
+        h += "<tr><td style='text-align:left'>" + X.esc(s.name) + "</td>" + ls.map(function (L) {
+          var p = D.progress[String(s.code).toUpperCase() + "|" + L.id] || {};
+          var c = function (on, t) { return '<span class="pill ' + (on ? "ok" : "") + '">' + t + "</span>"; };
+          return "<td>" + c(p.s1, "预") + c(p.s2, "录") + c(p.s3, "测" + (p.s3 ? " " + p.s3.best + "/" + p.s3.total : "")) + c(p.s4 === "会背", "背" + (p.s4 === "还不熟" ? "?" : "")) + "</td>";
+        }).join("") + "</tr>";
+      });
+      h += "</table>";
+    });
+    $("#matrix").innerHTML = h || '<p class="muted">还没有学生或还没有课。</p>';
+  }
+  function renderStus() {
+    $("#stus").innerHTML = '<table class="grid"><tr><th>名字</th><th>班级</th><th>代码</th><th>密码</th><th></th></tr>' + D.students.map(function (s) {
+      return "<tr><td style='text-align:left'>" + X.esc(s.name) + "</td><td>" + X.esc(s.klass) + "</td><td><b>" + X.esc(s.code) + "</b></td><td>" + (s.hasPw ? "已设" : '<span class="muted">还没登录过</span>') +
+        '</td><td>' + (s.hasPw ? '<button class="btn soft sm" data-reset="' + X.esc(s.code) + '" type="button">重设密码</button>' : "") + "</td></tr>";
+    }).join("") + "</table>";
+    $("#stus").querySelectorAll("[data-reset]").forEach(function (b) {
+      b.onclick = function () {
+        X.api("treset", { tpw: tpw, code: b.dataset.reset }).then(function (r) { if (!r.ok) { X.toast(X.errText(r.err)); return; } X.toast("已重设：孩子下次登录时自己设新密码"); load(); });
+      };
+    });
+  }
+  $("#nAdd").onclick = function () {
+    var n = $("#nName").value.trim(); if (!n) return;
+    X.api("tadd", { tpw: tpw, name: n, klass: $("#nClass").value }).then(function (r) { if (!r.ok) { X.toast(X.errText(r.err)); return; } X.toast(n + "：" + r.code); $("#nName").value = ""; load(); });
+  };
+  $("#copyCodes").onclick = function () {
+    var t = D.students.map(function (s) { return s.name + "：" + s.code; }).join("\n");
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { X.toast("已复制"); }).catch(function () { prompt("复制下面的内容", t); });
+  };
+  tpw = tget(); if (tpw) load(); else $("#login").hidden = false;
+})();
+</script>
+</body></html>
