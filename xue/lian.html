@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>每日关卡 · Hora 中文</title>
+<link rel="stylesheet" href="xue.css?v=1209a"><link rel="stylesheet" href="lian.css?v=1209a">
+</head><body><main>
+<header class="top"><a class="btn ghost sm" href="index.html">← 我的课</a><h1 id="title">每日关卡</h1><span class="who" id="who"></span></header>
+<div id="app"><p class="muted">正在准备……</p></div>
+<div class="toast" hidden></div>
+</main>
+<script src="config.js?v=1209a"></script><script src="xue.js?v=1209a"></script><script src="lessons.js?v=1209a"></script>
+<script>
+(function () {
+  var $ = X.$, me = X.me();
+  if (!me) { location.href = "index.html"; return; }
+  var qs = new URLSearchParams(location.search), LID = qs.get("l") || "kq-1";
+  var PREVIEW = qs.get("preview") === "1", MINS = Number(qs.get("mins")) || 0;
+  var DATA = {}, AUDIO = {}, L, S, TOTAL, au = new Audio(), tick = null, cleanup = null, REG = {}, busy = false;
+
+  /* ---------- 小工具 ---------- */
+  function loadJs(src) { return new Promise(function (res) { var s = document.createElement("script"); s.src = src + "?v=1209a"; s.onload = function () { res(true); }; s.onerror = function () { res(false); }; document.head.appendChild(s); }); }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function dayOf(iso) { var d = new Date(iso); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function mmss(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function shuffle(arr, seed) { var a = arr.map(function (x, i) { return [x, i]; }), r = hash(String(seed)); a.sort(function (p, q) { r = (Math.imul(r, 1103515245) + 12345) >>> 0; return (hash(String(p[1]) + seed) % 1000) - (hash(String(q[1]) + seed) % 1000); }); return a.map(function (x) { return x[0]; }); }
+  function audioOf(from, t) { var f = (AUDIO[from] || {})[t]; return f ? "audio/" + from + "/" + f : null; }
+  function playLine(from, t, el) {
+    var src = audioOf(from, t); document.querySelectorAll(".ln.on").forEach(function (x) { x.classList.remove("on"); });
+    if (!src) { X.toast("这一句还没有录音"); return; }
+    if (el) el.classList.add("on"); au.onended = function () { if (el) el.classList.remove("on"); }; au.src = src; au.play().catch(function () {});
+  }
+  function stopAudio() { try { au.pause(); } catch (e) {} au.onended = null; document.querySelectorAll(".ln.on").forEach(function (x) { x.classList.remove("on"); }); }
+  function key() { return "lian_" + me.code + "_" + LID + (PREVIEW ? "_prev" : ""); }
+  function load() { S = X.store.get(key(), null) || { days: {}, cur: null }; }
+  function persist() { X.store.set(key(), S); }
+  function saveRemote(data) { if (PREVIEW) return Promise.resolve({ ok: true }); return X.api("save", { code: me.code, pw: me.pw, lesson: LID, data: data }); }
+  function seedsOf(d) { return d ? (d.p0 ? 1 : 0) + (d.rec ? 1 : 0) + (d.fixed > 0 ? 1 : 0) : 0; }
+  function totalSeeds() { var n = 0; Object.keys(S.days).forEach(function (k) { n += seedsOf(S.days[k]); }); return n; }
+  function treeOf(n) { return n >= 9 ? "🌳🍎" : n >= 6 ? "🌳" : n >= 3 ? "🌿" : n >= 1 ? "🌱" : "🌰"; }
+  function app(h) { $("#app").innerHTML = h; }
+
+  /* ---------- 题目登记（错题回流要用） ---------- */
+  function register() {
+    L.days.forEach(function (day) { day.phases.forEach(function (ph) { ph.blocks.forEach(function (b) {
+      if (b.items) b.items.forEach(function (it) { REG[it.id] = { kind: b.type, def: it, from: b.type === "sound" ? LID : null }; });
+      if (b.type === "order") REG[b.id] = { kind: "order", def: b };
+      if (b.type === "match") b.pairs.forEach(function (p, i) {
+        var others = b.pairs.filter(function (_, j) { return j !== i; }).map(function (x) { return x[1]; });
+        var opts = shuffle([p[1]].concat(others.slice(0, 2)), b.id + p[0]);
+        REG[b.id + "." + p[0]] = { kind: "mcq", def: { id: b.id + "." + p[0], q: "“" + p[0] + "”的意思是？", opts: opts, ans: opts.indexOf(p[1]) } };
+      });
+    }); }); });
+  }
+
+  /* ---------- 待上传录音（防止网络不好或页面被关） ---------- */
+  var IDB = null;
+  function idb() { return new Promise(function (res) {
+    if (IDB) return res(IDB); if (!window.indexedDB) return res(null);
+    var rq = indexedDB.open("xue_lian", 1); rq.onupgradeneeded = function () { rq.result.createObjectStore("p", { keyPath: "id" }); };
+    rq.onsuccess = function () { IDB = rq.result; res(IDB); }; rq.onerror = function () { res(null); };
+  }); }
+  function pendPut(o) { return idb().then(function (db) { if (!db) return; return new Promise(function (r) { var t = db.transaction("p", "readwrite"); t.objectStore("p").put(o); t.oncomplete = r; t.onerror = r; }); }); }
+  function pendDel(id) { return idb().then(function (db) { if (!db) return; return new Promise(function (r) { var t = db.transaction("p", "readwrite"); t.objectStore("p").delete(id); t.oncomplete = r; t.onerror = r; }); }); }
+  function pendAll() { return idb().then(function (db) { if (!db) return []; return new Promise(function (r) { var q = db.transaction("p").objectStore("p").getAll(); q.onsuccess = function () { r(q.result || []); }; q.onerror = function () { r([]); }; }); }); }
+  function sendAudio(o) { if (PREVIEW) return Promise.resolve({ ok: true }); return X.blobToB64(o.blob).then(function (b64) { return X.api("audio", { code: me.code, pw: me.pw, lesson: o.lesson, mime: o.blob.type, b64: b64, dur: o.dur }); }); }
+  function flushPending() {
+    return pendAll().then(function (list) { list = list.filter(function (o) { return o.code === me.code && !o.prev === !PREVIEW; });
+      return list.reduce(function (p, o) { return p.then(function () { return sendAudio(o).then(function (r) { if (r.ok) { pendDel(o.id); X.toast("上次没送出的录音，已补交给老师 ✓"); var dd = S.days[o.dayN]; if (dd && !dd.rec) { dd.rec = true; persist(); var up = {}; up["d" + o.dayN] = { done: !!dd.p0, rec: true, wrong: dd.wrong || [], fixed: dd.fixed || 0, mins: dd.mins || 0, t: dd.end || null, started: dd.end ? undefined : new Date(dd.start).toISOString() }; up.seeds = totalSeeds(); saveRemote(up); } } }); }); }, Promise.resolve()); });
+  }
+
+  /* ---------- 启动 ---------- */
+  Promise.all([loadJs("data/" + LID + "-lian.js"), loadJs("data/" + LID + ".js")]).then(function (r) {
+    if (!r[0] || !r[1] || !window.LIAN) { app("<div class='card'>这一课的每日关卡还没有上线。<a href='index.html'>返回</a></div>"); return; }
+    L = window.LIAN; DATA[LID] = window.XUE_DATA; return loadJs("audio/" + LID + "/map.js").then(function () { AUDIO[LID] = window.XUE_AUDIO || {}; })
+      .then(function () { window.XUE_AUDIO = null; return loadJs("data/" + L.next + ".js"); })
+      .then(function () { DATA[L.next] = window.XUE_DATA; DATA[LID] = DATA[LID]; return loadJs("audio/" + L.next + "/map.js"); })
+      .then(function () { AUDIO[L.next] = window.XUE_AUDIO || {}; })
+      .then(function () {
+        /* 两个课的数据都叫 XUE_DATA：上面按先后顺序存好了，这里重新取一次第1课的 */
+        return loadJs("data/" + LID + ".js").then(function () { DATA[LID] = window.XUE_DATA; });
+      })
+      .then(init);
+  });
+
+  function init() {
+    TOTAL = (MINS || L.total) * 60 * 1000; register(); load();
+    $("#who").textContent = me.name; $("#title").textContent = DATA[LID].title.replace("孔雀东南飞 · ", "") + " · 每日关卡";
+    flushPending().then(route);
+  }
+
+  function nextDay() { for (var i = 0; i < L.days.length; i++) { var d = S.days[L.days[i].n]; if (!d || !d.end) return L.days[i]; } return null; }
+  function route() {
+    clearInterval(tick); busy = false;
+    /* ① 有没结束的关卡 */
+    var act = null; L.days.forEach(function (day) { var d = S.days[day.n]; if (d && d.start && !d.end) act = day; });
+    if (act) { var d = S.days[act.n]; if (Date.now() >= d.start + TOTAL) return finish(act, "time"); return run(act, true); }
+    var nd = nextDay();
+    if (!PREVIEW) {
+      var done = L.days.filter(function (x) { return S.days[x.n] && S.days[x.n].end; });
+      var last = done.length ? S.days[done[done.length - 1].n].end : null;
+      if (nd && last && dayOf(last) === today()) return lockScreen(nd);
+    }
+    if (!nd) return allDone();
+    gate(nd);
+  }
+
+  /* ---------- 家长就位页 ---------- */
+  function gate(day) {
+    var mins = MINS || L.total;
+    var pick = PREVIEW ? '<p class="muted">老师预览：选择要看哪一天。</p><div class="dsel">' + L.days.map(function (x) { return '<button class="btn soft sm" data-d="' + x.n + '" type="button">第' + x.n + "天 " + x.name + "</button>"; }).join("") + "</div>" : "";
+    app('<div class="card gate"><h2 class="kai" style="margin-top:0">第' + day.n + '天 · ' + X.esc(day.name) + '</h2><div class="muted big">' + X.esc(day.sub) + "</div>" + pick +
+      '<h3 class="kai">请家长先看一下</h3><ol>' +
+      '<li>今天的关卡一共 <b>' + mins + ' 分钟</b>：前半是题目，后半是<b>录音</b>。点“开始”后倒计时，<b>不能暂停</b>。</li>' +
+      '<li>请家长在手机上设一个 <b>' + mins + ' 分钟的闹钟</b>。闹钟响了，请把电脑收回来。</li>' +
+      '<li>时间到了，页面会<b>自动把孩子最后一次录音交给老师</b>，不用您转发。</li>' +
+      '<li>每天只能做一关。今天做完或用完，明天再来。</li>' +
+      '<li>家长只需要：开始、在旁边听一遍、需要时点一下“说了”。不用批改。</li></ol>' +
+      '<label class="check"><input type="checkbox" id="pOk"> 我是家长（或大人），现在就在孩子旁边，也在安静的地方。</label>' +
+      '<p><button class="btn ok big" id="go" type="button" disabled>开始（倒计时 ' + mins + ' 分钟）</button></p></div>');
+    var sel = day;
+    document.querySelectorAll("[data-d]").forEach(function (b) { b.onclick = function () { sel = L.days.filter(function (x) { return x.n === +b.dataset.d; })[0]; document.querySelector("h2.kai").textContent = "第" + sel.n + "天 · " + sel.name; }; });
+    $("#pOk").onchange = function () { $("#go").disabled = !this.checked; };
+    $("#go").onclick = function () {
+      S.days[sel.n] = { start: Date.now(), wrong: [], fixed: 0, p0: false, rec: false }; S.cur = { n: sel.n, ph: 0, bl: 0 }; persist();
+      saveRemote((function () { var o = {}; o["d" + sel.n] = { started: new Date().toISOString() }; return o; })());
+      run(sel, false);
+    };
+  }
+
+  function lockScreen(nd) {
+    var n = totalSeeds();
+    app('<div class="card"><h2 class="kai" style="margin-top:0">今天的关卡已经完成啦</h2><p class="big">每天只做一关，明天再来！</p><div class="tree">' + treeOf(n) + '</div><p class="muted" style="text-align:center">我的种子：' + n + ' 颗</p>' +
+      '<p>明天是：<b>第' + nd.n + '天 · ' + X.esc(nd.name) + '</b>（' + X.esc(nd.sub) + '）</p></div>' + cardsHtml());
+  }
+  function cardsHtml() {
+    var got = L.days.filter(function (x) { var d = S.days[x.n]; return d && d.end && (d.p0 || d.rec); });
+    return '<div class="card"><h3 class="kai" style="margin-top:0">我的小卡片</h3><div class="cards">' + L.days.map(function (x) {
+      var on = got.indexOf(x) >= 0; return on ? '<div class="kcard"><b>' + X.esc(x.card.t) + "</b><div style='font-size:16px'>" + X.esc(x.card.d) + "</div></div>" : '<div class="kcard empty">第' + x.n + "天后解锁</div>";
+    }).join("") + "</div></div>";
+  }
+  function allDone() {
+    var n = totalSeeds();
+    app('<div class="card"><h2 class="kai" style="margin-top:0">这一课的三天都完成了！</h2><div class="tree">' + treeOf(n) + '</div><p class="muted" style="text-align:center">我的种子：' + n + ' 颗</p><p class="big">明天在课堂上，我们继续往下读。</p></div>' + cardsHtml());
+  }
+
+  /* ---------- 关卡进行 ---------- */
+  function run(day, resume) {
+    var d = S.days[day.n], cur = (resume && S.cur && S.cur.n === day.n) ? S.cur : { n: day.n, ph: 0, bl: 0 };
+    S.cur = cur; persist();
+    app('<div class="lbar"><div class="row"><span class="dayname">第' + day.n + '天 · ' + X.esc(day.name) + '</span><span class="ph" id="ph"></span><span class="clock" id="clk"></span></div><div class="tbar"><i id="tb"></i></div></div><div id="blk"></div>');
+    var p0dl = d.start + TOTAL * day.phases[0].min / L.total;
+    clearInterval(tick);
+    tick = setInterval(function () {
+      var now = Date.now(), left = d.start + TOTAL - now;
+      $("#clk").textContent = mmss(left); $("#clk").className = "clock" + (left < 60000 ? " vlow" : left < 180000 ? " low" : "");
+      $("#tb").style.width = Math.min(100, (now - d.start) / TOTAL * 100) + "%";
+      if (left <= 0) { finish(day, "time"); return; }
+      if (S.cur.ph === 0 && day.phases.length > 1 && now >= p0dl && !busy) { X.toast("题目时间到，我们去录音。"); goPhase(day, 1, false); }
+    }, 500);
+    showBlock(day);
+  }
+  function goPhase(day, ph, completed) {
+    if (ph === 1 && completed) S.days[day.n].p0 = true;
+    S.cur = { n: day.n, ph: ph, bl: 0 }; persist(); showBlock(day);
+  }
+  function showBlock(day) {
+    if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; } stopAudio();
+    var c = S.cur, ph = day.phases[c.ph];
+    if (!ph) return finish(day, "done");
+    $("#ph").textContent = ph.name + "　" + (c.bl + 1) + "/" + ph.blocks.length;
+    var b = ph.blocks[c.bl], host = $("#blk"); host.innerHTML = ""; window.scrollTo(0, 0);
+    var next = function () {
+      if (c.bl + 1 < ph.blocks.length) { S.cur = { n: day.n, ph: c.ph, bl: c.bl + 1 }; persist(); showBlock(day); }
+      else if (c.ph + 1 < day.phases.length) goPhase(day, c.ph + 1, true);
+      else { S.days[day.n].p0 = true; finish(day, "done"); }
+    };
+    var R = { listen: bListen, sound: bItems, mcq: bItems, who: bItems, judge: bItems, order: bOrder, match: bMatch, say: bSay, recite: bRecite, record: bRecord, review: bReview }[b.type];
+    R(host, b, day, next);
+  }
+
+  function wrongOf(day, id) { var d = S.days[day.n]; if (d.wrong.indexOf(id) < 0) d.wrong.push(id); persist(); }
+  function head(b) { return '<h2 class="kai" style="margin-top:0">' + X.esc(b.title) + "</h2>" + (b.tip ? '<p class="muted">' + X.esc(b.tip) + "</p>" : ""); }
+  function prog(i, n) { return '<div class="bprog">第 ' + (i + 1) + " / " + n + " 题</div>"; }
+
+  /* 听读 */
+  function bListen(host, b, day, next) {
+    var lines = DATA[b.from].follow, ru = DATA[b.from].ruby;
+    host.innerHTML = '<div class="card">' + head(b) + '<p><button class="btn soft" id="pa" type="button">▶ 从头听</button> <button class="btn soft" id="ps" type="button">■ 停</button></p><div class="poem" id="lns">' +
+      lines.map(function (t, i) { return '<div class="ln" data-i="' + i + '"><button class="play" type="button" aria-label="听这一句">▶</button><span>' + X.ruby(t, ru) + "</span></div>"; }).join("") + '</div><p><button class="btn ok" id="nx" type="button">我听完、读完了 ✓</button></p></div>';
+    var q = [], lns = host.querySelectorAll(".ln");
+    lns.forEach(function (ln) { ln.querySelector(".play").onclick = function () { q = []; playLine(b.from, lines[+ln.dataset.i], ln); }; });
+    $("#pa").onclick = function () { stopAudio(); q = lines.map(function (t, i) { return [t, lns[i]]; }); (function nx() { var p = q.shift(); if (!p) return; var src = audioOf(b.from, p[0]); if (!src) return nx(); p[1].classList.add("on"); au.onended = function () { p[1].classList.remove("on"); setTimeout(nx, 450); }; au.src = src; au.play().catch(function () {}); })(); };
+    $("#ps").onclick = function () { q = []; stopAudio(); };
+    $("#nx").onclick = next;
+  }
+
+  /* 一题一题的选择类：sound / mcq / who / judge */
+  function bItems(host, b, day, next) {
+    host.innerHTML = '<div class="card" id="ib">' + head(b) + '<div id="it"></div></div>'; var i = 0;
+    (function step() {
+      if (i >= b.items.length) return next();
+      renderItem(b.type, b.items[i], day, $("#it"), prog(i, b.items.length), function () { i++; step(); });
+    })();
+  }
+  function renderItem(kind, it, day, box, pr, done, isReview) {
+    if (kind === "judge") return itemJudge(it, day, box, pr, done, isReview);
+    if (kind === "order") return bOrderRender(it, day, box, done, isReview);
+    var line = (kind === "sound") ? '<div class="sline"><button class="play" type="button" id="pl" aria-label="听">▶</button> ' + X.esc(it.line).replace(it.word, "<u>" + X.esc(it.word) + "</u>") + "</div><p class='muted'>“" + X.esc(it.word) + "”怎么读？</p>" : '<div class="qt big">' + X.esc(it.q) + "</div>";
+    box.innerHTML = pr + line + '<div class="opts" id="os">' + it.opts.map(function (o, j) { return '<button class="opt" type="button" data-j="' + j + '">' + X.esc(o) + "</button>"; }).join("") + '</div><div id="fb"></div>';
+    if (kind === "sound") { $("#pl").onclick = function () { playLine(LID, it.line, null); }; }
+    var locked = false;
+    box.querySelectorAll(".opt").forEach(function (bt) { bt.onclick = function () {
+      if (locked) return; locked = true; var j = +bt.dataset.j, ok = j === it.ans;
+      box.querySelectorAll(".opt").forEach(function (x, k) { x.disabled = true; if (k === it.ans) x.classList.add("right"); else if (k === j) x.classList.add("wrong"); });
+      if (!ok) { if (!isReview) wrongOf(day, it.id); } else if (isReview) fixed(day, it.id);
+      $("#fb").innerHTML = '<div class="fb ' + (ok ? "good" : "soft") + '">' + (ok ? "对了 ✓" : "再记一记，答案是：" + X.esc(it.opts[it.ans])) + (it.exp ? "　" + X.esc(it.exp) : "") + '</div><p><button class="btn" id="nx2" type="button">下一题 →</button></p>';
+      $("#nx2").onclick = done;
+    }; });
+  }
+  function fixed(day, id) { var d = S.days[day.n]; d.fixed = (d.fixed || 0) + 1; ["1", "2", "3"].forEach(function (k) { var e = S.days[k]; if (e) e.wrong = (e.wrong || []).filter(function (x) { return x !== id; }); }); persist(); }
+
+  function itemJudge(it, day, box, pr, done, isReview) {
+    box.innerHTML = pr + '<div class="qt big">' + X.esc(it.s) + '</div><p class="muted">第一步：对还是错？</p><div class="opts"><button class="opt" data-v="1" type="button">对</button><button class="opt" data-v="0" type="button">错</button></div><div id="st2"></div><div id="fb"></div>';
+    var ok1 = false;
+    box.querySelectorAll("[data-v]").forEach(function (bt) { bt.onclick = function () {
+      box.querySelectorAll("[data-v]").forEach(function (x) { x.disabled = true; }); var v = bt.dataset.v === "1"; ok1 = v === it.ans; bt.classList.add(ok1 ? "right" : "wrong");
+      $("#st2").innerHTML = '<p class="muted" style="margin-top:14px">第二步：哪一句原文能证明？</p><div class="opts" style="flex-direction:column;align-items:stretch">' + it.ev.map(function (e, j) { return '<button class="opt" data-e="' + j + '" type="button" style="text-align:left">' + X.esc(e) + "</button>"; }).join("") + "</div>";
+      var lock = false; $("#st2").querySelectorAll("[data-e]").forEach(function (eb) { eb.onclick = function () {
+        if (lock) return; lock = true; var j = +eb.dataset.e, ok2 = j === it.evAns;
+        $("#st2").querySelectorAll("[data-e]").forEach(function (x, k) { x.disabled = true; if (k === it.evAns) x.classList.add("right"); else if (k === j) x.classList.add("wrong"); });
+        var all = ok1 && ok2; if (!all) { if (!isReview) wrongOf(day, it.id); } else if (isReview) fixed(day, it.id);
+        $("#fb").innerHTML = '<div class="fb ' + (all ? "good" : "soft") + '">' + (all ? "对了 ✓　判断和依据都找对了。" : "这一题的答案：" + (it.ans ? "对" : "错") + "；依据是“" + X.esc(it.ev[it.evAns]) + "”。") + (it.exp ? "　" + X.esc(it.exp) : "") + '</div><p><button class="btn" id="nx2" type="button">下一题 →</button></p>';
+        $("#nx2").onclick = done;
+      }; });
+    }; });
+  }
+
+  /* 排序 */
+  function bOrder(host, b, day, next) { host.innerHTML = '<div class="card" id="ib">' + head(b) + '<div id="it"></div></div>'; bOrderRender(b, day, $("#it"), next, false); }
+  function bOrderRender(b, day, box, done, isReview) {
+    var cards = shuffle(b.cards, b.id), seq = [], tries = 0;
+    function draw(fbHtml) {
+      box.innerHTML = (isReview ? '<h3 class="kai">' + X.esc(b.title) + '</h3><p class="muted">' + X.esc(b.tip || "") + "</p>" : "") + '<div class="ordbox">' + b.cards.map(function (_, i) {
+        var c = seq[i]; return '<div class="slot ' + (c != null ? "fill" : "") + '" data-s="' + i + '"><span class="no">' + (i + 1) + "</span><span>" + (c != null ? X.esc(cards[c]) : "") + "</span></div>";
+      }).join("") + '</div><p class="muted">点下面的卡片，按先后放进去；点已放好的，可以取下来。</p><div class="ordbox">' + cards.map(function (t, i) { return '<button class="pickc ' + (seq.indexOf(i) >= 0 ? "used" : "") + '" data-c="' + i + '" type="button">' + X.esc(t) + "</button>"; }).join("") + "</div><div id='fb'>" + (fbHtml || "") + "</div>" +
+        '<p><button class="btn" id="chk" type="button" ' + (seq.length < b.cards.length ? "disabled" : "") + ">检查</button></p>";
+      box.querySelectorAll("[data-c]").forEach(function (bt) { bt.onclick = function () { var i = +bt.dataset.c; if (seq.indexOf(i) >= 0 || seq.length >= b.cards.length) return; seq.push(i); draw(); }; });
+      box.querySelectorAll(".slot.fill").forEach(function (sl) { sl.onclick = function () { seq.splice(+sl.dataset.s, 1); draw(); }; });
+      var ck = box.querySelector("#chk"); if (ck) ck.onclick = check;
+    }
+    function check() {
+      var ok = seq.every(function (ci, pos) { return cards[ci] === b.cards[pos]; });
+      if (ok) { if (isReview) fixed(day, b.id); box.querySelector("#fb").innerHTML = '<div class="fb good">对了 ✓　' + X.esc(b.exp || "") + '</div><p><button class="btn" id="nx2" type="button">下一题 →</button></p>'; box.querySelector("#nx2").onclick = done; box.querySelector("#chk").hidden = true; return; }
+      tries++; if (!isReview) wrongOf(day, b.id);
+      if (tries < 2) { seq = []; draw('<div class="fb soft shake">顺序还不太对，再想一想，重新排一次。</div>'); return; }
+      box.querySelector("#fb").innerHTML = '<div class="fb soft">正确的顺序是：<ol>' + b.cards.map(function (c) { return "<li>" + X.esc(c) + "</li>"; }).join("") + "</ol>" + X.esc(b.exp || "") + '</div><p><button class="btn" id="nx2" type="button">继续 →</button></p>'; box.querySelector("#nx2").onclick = done; box.querySelector("#chk").hidden = true;
+    }
+    draw();
+  }
+
+  /* 连线 */
+  function bMatch(host, b, day, next) {
+    var rights = shuffle(b.pairs.map(function (p) { return p[1]; }), b.id), selL = null, matched = 0, missed = {};
+    host.innerHTML = '<div class="card">' + head(b) + '<div class="pairs" id="pg">' + b.pairs.map(function (p) { return '<button class="pc l" data-l="' + X.esc(p[0]) + '" type="button">' + X.esc(p[0]) + "</button>"; }).join("").replace(/(<button[^>]*>.*?<\/button>)/g, "$1") + "</div></div>";
+    var g = $("#pg"); g.innerHTML = ""; var lefts = b.pairs.map(function (p) { return p[0]; });
+    lefts.forEach(function (w, i) {
+      var l = document.createElement("button"); l.className = "pc l"; l.type = "button"; l.textContent = w; l.dataset.l = w;
+      var r = document.createElement("button"); r.className = "pc r"; r.type = "button"; r.textContent = rights[i]; r.dataset.r = rights[i];
+      g.appendChild(l); g.appendChild(r);
+    });
+    g.querySelectorAll(".pc.l").forEach(function (l) { l.onclick = function () { if (l.classList.contains("done")) return; g.querySelectorAll(".pc.l").forEach(function (x) { x.classList.remove("sel"); }); l.classList.add("sel"); selL = l; }; });
+    g.querySelectorAll(".pc.r").forEach(function (r) { r.onclick = function () {
+      if (r.classList.contains("done") || !selL) { if (!selL) X.toast("先点左边的词"); return; }
+      var pair = b.pairs.filter(function (p) { return p[0] === selL.dataset.l; })[0];
+      if (pair[1] === r.dataset.r) { selL.classList.remove("sel"); selL.classList.add("done"); r.classList.add("done"); selL = null; matched++; if (matched === b.pairs.length) { var m = Object.keys(missed); setTimeout(function () { next(); }, 700); } }
+      else { r.classList.add("shake"); setTimeout(function () { r.classList.remove("shake"); }, 400); if (!missed[pair[0]]) { missed[pair[0]] = 1; wrongOf(day, b.id + "." + pair[0]); } }
+    }; });
+  }
+
+  /* 口述（家长点一下） */
+  function bSay(host, b, day, next) {
+    host.innerHTML = '<div class="card">' + head(b) + '<p class="big">' + X.esc(b.q) + '</p><p class="muted">孩子说完后，请家长点一下：</p><p>' + b.choices.map(function (c, i) { return '<button class="btn soft" data-c="' + i + '" type="button" style="margin:4px 6px 4px 0">' + X.esc(c) + "</button>"; }).join("") + "</p></div>";
+    host.querySelectorAll("[data-c]").forEach(function (bt) { bt.onclick = function () { S.days[day.n].say = +bt.dataset.c; persist(); next(); }; });
+  }
+
+  /* 镜头串 */
+  function bRecite(host, b, day, next) {
+    var lines = DATA[b.from].follow, pre = function (t) { return t.split(/([，。！？；：])/).map(function (p) { return /[，。！？；：]/.test(p) || !p ? p : p.slice(0, 2) + "……"; }).join(""); };
+    host.innerHTML = '<div class="card">' + head(b) + '<div class="recite" id="rc">' + lines.map(function (t) { return "<div><span class='pre'>" + X.esc(pre(t)) + "</span><span class='full' hidden>" + X.esc(t) + "</span></div>"; }).join("") + '</div><p><button class="btn soft" id="sf" type="button">看原文</button></p><p>我背得：<button class="btn ok" id="y" type="button">会背了</button> <button class="btn soft" id="n" type="button">还不熟</button></p></div>';
+    $("#sf").onclick = function () { var on = host.querySelector(".full").hidden; host.querySelectorAll(".full").forEach(function (x) { x.hidden = !on; }); host.querySelectorAll(".pre").forEach(function (x) { x.hidden = on; }); this.textContent = on ? "收起原文" : "看原文"; };
+    $("#y").onclick = function () { S.days[day.n].self = "会背"; persist(); next(); };
+    $("#n").onclick = function () { S.days[day.n].self = "还不熟"; persist(); X.toast("没关系，下一步录音时再读一读。"); next(); };
+  }
+
+  /* 错题回流 */
+  function bReview(host, b, day, next) {
+    var ids = []; b.from.forEach(function (k) { var e = S.days[String(k).replace(/^d/, "")]; if (e) (e.wrong || []).forEach(function (id) { if (ids.indexOf(id) < 0 && REG[id]) ids.push(id); }); });
+    ids = ids.slice(0, 5);
+    host.innerHTML = '<div class="card">' + head(b) + '<div id="it"></div></div>';
+    if (!ids.length) { $("#it").innerHTML = '<p class="big">之前没有错题，太棒了 👍</p><p><button class="btn" id="nx" type="button">继续 →</button></p>'; $("#nx").onclick = next; return; }
+    var i = 0;
+    (function step() {
+      if (i >= ids.length) return next();
+      var r = REG[ids[i]]; renderItem(r.kind, r.def, day, $("#it"), prog(i, ids.length), function () { i++; step(); }, true);
+    })();
+  }
+
+  /* ---------- 录音 ---------- */
+  var REC = null;
+  function bRecord(host, b, day, next) {
+    var lines = DATA[b.from].follow, ru = DATA[b.from].ruby; REC = { blob: null, sec: 0, sent: false, mr: null, tm: null, b: b, day: day, stream: null, takes: 0 };
+    var textHtml = b.hide ? '<div class="recbox"><div class="recline" id="rt">' + lines.map(function (t) { return "<div>" + X.esc(t.split(/([，。！？；：])/).map(function (p) { return /[，。！？；：]/.test(p) || !p ? p : p.slice(0, 2) + "……"; }).join("")) + "</div>"; }).join("") + '</div><p><button class="btn soft sm" id="sfx" type="button">看原文</button></p></div>'
+      : '<div class="poem" id="lns">' + lines.map(function (t, i) { return '<div class="ln" data-i="' + i + '">' + (b.listen ? '<button class="play" type="button" aria-label="听">▶</button>' : "") + "<span>" + X.ruby(t, ru) + "</span></div>"; }).join("") + "</div>";
+    host.innerHTML = '<div class="card">' + head(b) + '<p>' + X.esc(b.prompt) + "</p>" + (b.listen ? '<p><button class="btn soft" id="pa" type="button">▶ 从头听一遍</button> <button class="btn soft" id="ps" type="button">■ 停</button></p>' : "") +
+      '<div class="rec" style="margin:10px 0"><button class="btn" id="rb" type="button">🎙 开始录音</button><span class="t" id="rt2">0:00</span><audio id="rp" controls hidden></audio><button class="btn ok" id="sb" type="button" disabled>交给老师</button></div><div class="err" id="re"></div><div id="rs"></div>' +
+      '<p><button class="btn ghost" id="fin" type="button" hidden>今天完成了 →</button></p>' + textHtml + '</div>';
+    if (b.hide) { $("#sfx").onclick = function () { var shown = this.dataset.s === "1"; this.dataset.s = shown ? "0" : "1"; $("#rt").innerHTML = shown ? lines.map(function (t) { return "<div>" + X.esc(t.split(/([，。！？；：])/).map(function (p) { return /[，。！？；：]/.test(p) || !p ? p : p.slice(0, 2) + "……"; }).join("")) + "</div>"; }).join("") : lines.map(function (t) { return "<div>" + X.esc(t) + "</div>"; }).join(""); this.textContent = shown ? "看原文" : "收起原文"; }; }
+    if (b.listen) {
+      var lns = host.querySelectorAll(".ln"), q = [];
+      lns.forEach(function (ln) { ln.querySelector(".play").onclick = function () { q = []; playLine(b.from, lines[+ln.dataset.i], ln); }; });
+      $("#pa").onclick = function () { stopAudio(); q = lines.map(function (t, i) { return [t, lns[i]]; }); (function nx() { var p = q.shift(); if (!p) return; var src = audioOf(b.from, p[0]); if (!src) return nx(); p[1].classList.add("on"); au.onended = function () { p[1].classList.remove("on"); setTimeout(nx, 450); }; au.src = src; au.play().catch(function () {}); })(); };
+      $("#ps").onclick = function () { q = []; stopAudio(); };
+    }
+    var btn = $("#rb"), t = $("#rt2"), pl = $("#rp"), sb = $("#sb"), er = $("#re");
+    if (!window.MediaRecorder || !navigator.mediaDevices) { btn.disabled = true; er.textContent = "这个浏览器不能录音。请用电脑上的 Chrome。"; }
+    btn.onclick = function () {
+      er.textContent = ""; if (REC.mr && REC.mr.state === "recording") { REC.mr.stop(); return; }
+      stopAudio();
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+        REC.stream = st; var chunks = [], mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].filter(function (x) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x); })[0] || "", mr;
+        try { mr = new MediaRecorder(st, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : {}); } catch (e) { mr = new MediaRecorder(st); } REC.mr = mr;
+        mr.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+        mr.onstop = function () {
+          clearInterval(REC.tm); st.getTracks().forEach(function (x) { x.stop(); });
+          REC.blob = new Blob(chunks, { type: String(mr.mimeType || mime || "audio/webm").split(";")[0] }); REC.takes++; REC.sent = false;
+          if (pl) { pl.src = URL.createObjectURL(REC.blob); pl.hidden = false; } btn.classList.remove("on"); btn.textContent = "🎙 重新录"; sb.disabled = false; $("#rs").innerHTML = "";
+          /* 先把这一遍存进手机/电脑的暂存，页面被关也不丢 */
+          pendPut({ id: "cur_" + me.code + "_" + b.lesson, code: me.code, lesson: b.lesson, blob: REC.blob, dur: REC.sec, prev: PREVIEW, dayN: day.n });
+          if (REC.stopCb) { var cb = REC.stopCb; REC.stopCb = null; cb(); }
+        };
+        mr.start(); REC.sec = 0; t.textContent = "0:00"; btn.classList.add("on"); btn.textContent = "■ 停止"; sb.disabled = true; if (pl) pl.hidden = true;
+        REC.tm = setInterval(function () { REC.sec++; t.textContent = Math.floor(REC.sec / 60) + ":" + ("0" + REC.sec % 60).slice(-2); if (REC.sec >= (b.maxSec || 180)) mr.stop(); }, 1000);
+      }).catch(function () { er.textContent = "没能打开麦克风。请在浏览器地址栏旁边，允许这个网站使用麦克风，再点一次。"; });
+    };
+    sb.onclick = function () { if (!REC.blob) return; if (REC.sec < (b.minSec || 5)) { er.textContent = "再多读一点点哦（至少 " + (b.minSec || 5) + " 秒），读完整段再交。"; return; } submitRec().then(function (ok) { if (ok) $("#fin").hidden = false; }); };
+    $("#fin").onclick = function () { finish(day, "done"); };
+    cleanup = function () { if (REC && REC.mr && REC.mr.state === "recording") { REC.mr.stop(); } };
+  }
+  function submitRec() {
+    var R = REC; if (!R || !R.blob || R.sent) return Promise.resolve(!!(R && R.sent));
+    var sb = $("#sb"); if (sb) { sb.disabled = true; sb.textContent = "正在送出……"; }
+    var o = { id: "cur_" + me.code + "_" + R.b.lesson, code: me.code, lesson: R.b.lesson, blob: R.blob, dur: R.sec, prev: PREVIEW, dayN: R.day.n };
+    return sendAudio(o).then(function (r) {
+      if (sb) sb.textContent = "交给老师";
+      if (r && r.ok) { R.sent = true; pendDel(o.id); S.days[R.day.n].rec = true; persist(); if ($("#rs")) $("#rs").innerHTML = '<div class="sentok">✓ 录音已经送到老师那里了，不用再转发。</div>'; if (sb) sb.disabled = true; return true; }
+      if ($("#re")) $("#re").textContent = "没送出去：" + X.errText(r && r.err) + "。别担心，录音已存好，下次打开页面会自动补交。"; if (sb) sb.disabled = false; return false;
+    });
+  }
+
+  /* ---------- 结束 ---------- */
+  function finish(day, why) {
+    if (busy) return; busy = true; clearInterval(tick); stopAudio();
+    var d = S.days[day.n]; if (d.end) { busy = false; return route(); }
+    var stopP = new Promise(function (res) { if (REC && REC.mr && REC.mr.state === "recording") { REC.stopCb = res; try { REC.mr.stop(); } catch (e) { res(); } setTimeout(res, 3000); } else res(); });
+    stopP.then(function () { return (REC && REC.blob && !REC.sent && REC.sec >= 3) ? submitRec() : Promise.resolve(); }).then(function () {
+      if (cleanup) { cleanup = null; } d.end = new Date().toISOString(); d.mins = Math.round(Math.min(Date.now() - d.start, TOTAL) / 60000); d.why = why; persist();
+      var o = {}; o["d" + day.n] = { done: !!d.p0, rec: !!d.rec, say: d.say == null ? null : d.say, self: d.self || null, wrong: d.wrong, fixed: d.fixed || 0, mins: d.mins, timeout: why === "time", t: d.end }; o.seeds = totalSeeds();
+      return saveRemote(o);
+    }).then(function () { busy = false; REC = null; endScreen(day, why); });
+  }
+  function endScreen(day, why) {
+    var d = S.days[day.n], n = totalSeeds(), got = seedsOf(d), pend = d.rec ? "" : '<div class="fb soft">录音今天还没有送出。如果刚才录过，页面下次打开时会自动补交。</div>';
+    var nd = nextDay();
+    app('<div class="card"><h2 class="kai" style="margin-top:0">' + (why === "time" ? "时间到啦，今天的关卡结束了" : "今天的关卡完成了！") + '</h2>' +
+      (d.rec ? '<div class="sentok">✓ 录音已经送到老师那里了</div>' : pend) +
+      '<p class="big">今天得到 <b>' + got + '</b> 颗种子 🌱（完成题目、交了录音、改对错题，各 1 颗）</p><div class="tree">' + treeOf(n) + '</div><p class="muted" style="text-align:center">我的种子一共 ' + n + ' 颗，只和昨天的自己比。</p>' +
+      (d.p0 || d.rec ? '<div class="kcard" style="margin:12px 0"><span class="muted">新卡片</span><br><b>' + X.esc(day.card.t) + "</b><div>" + X.esc(day.card.d) + "</div></div>" : "") +
+      (nd ? '<p>明天是：<b>第' + nd.n + "天 · " + X.esc(nd.name) + "</b></p>" : "<p>这一课的三天都完成了！</p>") + '<p class="muted">请家长把电脑收好，明天同一时间再来。</p><p><a class="btn ghost" href="index.html">回到我的课</a></p></div>' + cardsHtml());
+  }
+})();
+</script>
+</body></html>

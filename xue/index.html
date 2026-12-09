@@ -70,6 +70,13 @@
         var inner = '<h3>' + X.esc(L.title) + '</h3><div class="muted">' + X.esc(L.sub) + '</div>' +
           (L.ready ? '<div class="dots">' + d(p.s1, "预习") + d(p.s2, "跟读录音") + d(p.s3, "字词检测" + (p.s3 ? " " + p.s3.best + "/" + p.s3.total : "")) + d(p.s4, "背诵" + (p.s4 ? "：" + p.s4 : ""), p.s4 === "会背" ? "done" : "warn") + rvTxt + '</div>'
                    : '<div class="dots"><span class="dot">即将上线</span></div>');
+        if (L.lian) {
+          inner = '<h3>' + X.esc(L.title) + '</h3><div class="muted">' + X.esc(L.sub) + '</div>' + (rvTxt ? '<div class="dots">' + rvTxt + '</div>' : "");
+          var dd = function (n, t) { var x = p["d" + n]; return '<span class="dot ' + (x && x.t ? "done" : "") + '">' + (x && x.t ? "✓ " : "") + t + "</span>"; };
+          return '<div class="card lesson"><a href="ke.html?l=' + L.id + '" style="text-decoration:none;color:inherit">' + inner + '</a>' +
+            '<div class="dots" style="margin-top:12px">' + dd(1, "第1天 认") + dd(2, "第2天 想") + dd(3, "第3天 背") + '</div>' +
+            '<p style="margin:10px 0 0"><a class="btn ok sm" href="lian.html?l=' + L.id + '">每日关卡（家长陪伴 20 分钟）→</a></p></div>';
+        }
         return L.ready ? '<a class="card lesson" href="ke.html?l=' + L.id + '">' + inner + '</a>' : '<div class="card lesson" style="opacity:.6">' + inner + '</div>';
       }).join("") || '<p class="muted">你的班级还没有课。</p>';
     });

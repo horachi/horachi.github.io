@@ -1,0 +1,43 @@
+[hidden]{display:none!important}
+/* 每日关卡页面样式（接在 xue.css 之后） */
+.lbar{position:sticky;top:0;z-index:6;background:rgba(246,239,224,.97);border-bottom:2px solid var(--line);padding:8px 4px 6px;margin:0 -4px 10px}
+.lbar .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lbar .dayname{font-family:"WenKai","Kaiti SC",serif;font-size:26px;color:var(--zhu)}
+.lbar .ph{color:var(--soft);font-size:16px}
+.lbar .clock{margin-left:auto;font-variant-numeric:tabular-nums;font-size:26px;font-weight:700}
+.lbar .clock.low{color:var(--warn)}
+.lbar .clock.vlow{color:#c0392b;animation:pulse 1s infinite}
+.tbar{height:8px;border-radius:6px;background:#eadfc8;overflow:hidden;margin-top:6px}
+.tbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .5s linear}
+.bprog{color:var(--soft);font-size:15px;margin-bottom:6px}
+.big{font-size:23px}
+.gate li{margin:8px 0}
+.gate .check{display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:19px;color:inherit}
+.gate .check input{width:26px;height:26px;margin-top:3px;flex:none}
+.sline{font-family:"WenKai","Kaiti SC",serif;font-size:34px;line-height:2}
+.sline u{text-decoration-color:var(--zhu);text-decoration-thickness:3px;text-underline-offset:6px}
+.fb{margin-top:10px;padding:10px 14px;border-radius:10px;font-size:19px}
+.fb.good{background:#dcefe2;color:var(--ok)}
+.fb.soft{background:#fdf3e4;color:#7a4b00}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}
+.pairs .pc{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;font-size:20px;cursor:pointer;text-align:center;font-family:inherit}
+.pairs .pc.l{font-family:"WenKai",serif;font-size:30px}
+.pairs .pc.sel{border-color:var(--blue);background:#e9f0fb}
+.pairs .pc.done{border-color:var(--ok);background:#dcefe2;cursor:default}
+.ordbox{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.slot{min-height:54px;border:2px dashed var(--line);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;background:#fffdf6}
+.slot .no{width:30px;height:30px;border-radius:50%;background:var(--zhu);color:#fff;text-align:center;line-height:30px;flex:none;font-size:17px}
+.slot.fill{border-style:solid;cursor:pointer;background:#fff}
+.pickc{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;font-size:20px;cursor:pointer;text-align:left;font-family:inherit}
+.pickc.used{opacity:.3;cursor:default}
+.recbox .recline{font-family:"WenKai","Kaiti SC",serif;font-size:30px;line-height:2.1}
+.sentok{background:#dcefe2;border:2px solid var(--ok);color:var(--ok);border-radius:12px;padding:12px 16px;font-size:21px;margin:12px 0}
+.tree{font-size:76px;line-height:1.1;text-align:center;margin:6px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.kcard{border:2px solid #c9a96a;background:#fff8e6;border-radius:12px;padding:10px 12px}
+.kcard b{font-family:"WenKai",serif;font-size:30px;font-weight:400;color:var(--zhu)}
+.kcard.empty{border-style:dashed;border-color:var(--line);background:transparent;color:var(--soft);text-align:center;padding:24px 8px}
+.dsel{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:600px){.sline{font-size:27px}.pairs .pc.l{font-size:25px}}
