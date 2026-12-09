@@ -9,7 +9,7 @@ if os.path.exists(CA):
     for _n in dir(_C):
         if isinstance(getattr(_C, _n), ssl.SSLContext): setattr(_C, _n, ssl.create_default_context(cafile=CA))
 PROXY = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
-VOICE, RATE, PITCH = "zh-CN-XiaoxiaoNeural", "-28%", "-4Hz"
+VOICE = os.environ.get("XUE_VOICE", "zh-CN-XiaoxiaoNeural"); RATE, PITCH = "-28%", "-4Hz"
 GAP = {"，": 0.5, "：": 0.6, "；": 0.7, "。": 0.95, "！": 0.95, "？": 0.95}
 
 def load(lesson, cls):
@@ -60,7 +60,7 @@ async def main():
         if mp.get(t) == name and os.path.exists(os.path.join(out, name)): continue
         await line(t, os.path.join(out, name), fix); mp[t] = name; print("句", t)
     for w in data["words"]:
-        key = "词:" + w["w"]; v = vfix(w["w"], fix)
+        key = "词:" + w["w"]; v = vfix(w.get("say", w["w"]), fix)
         name = "w_" + hashlib.md5(v.encode()).hexdigest()[:10] + ".mp3"
         if mp.get(key) == name and os.path.exists(os.path.join(out, name)): continue
         tmp = tempfile.mktemp(suffix=".mp3"); await tts(v + "。" + v + "。", tmp, "-35%")
