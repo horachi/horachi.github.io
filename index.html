@@ -23,41 +23,33 @@ ol{margin:0;padding-left:1.6em}li{margin:4px 0}
 a{color:var(--ink);font-weight:700;text-decoration:none;border-bottom:1px solid var(--zhu)}
 .soon{color:#9b8f7c}
 .empty{color:var(--muted);font-style:italic}
+.gos{display:flex;gap:10px;flex-wrap:wrap}.go{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 14px;font-weight:400;font-size:16px;color:var(--ink)}.go:hover{border-color:var(--zhu)}.go.ext{color:#3b5b8c}.rdn{font-size:13px;margin:8px 0 0!important}
 footer{margin-top:40px;font-size:14px;color:var(--muted)}
 </style>
 </head>
 <body>
 <main>
   <header><h1>Hora 中文</h1><span class="seal">弦<br>歌</span></header>
-  <p class="sub">课堂投屏：一块屏幕、一位助教，助教只需点“继续”（空格键、翻页笔也可以）。</p>
+  <p class="sub">每一课有三个入口：课堂投屏（老师在教室用）、回家学习（学生用老师给的代码登录）、名家诵读（外链）。</p>
   <p class="verse">我在世寄居，素来以你的律例为诗歌。——诗篇 119:54</p>
-
-  <p class="sub" style="margin-top:6px"><a href="xue/" style="font-size:1.15em;font-weight:700">→ 回家学习（学生课后版，用老师给的代码登录）</a></p>
-
-  <h2 class="grade">四年级</h2>
-  <div class="card">
-    <h3>孔雀东南飞（剧场版，5 课）</h3>
-    <p>全班是焦家隔壁的孩子“我”，趴在窗边看兰芝、仲卿、焦母。原文一字不改，字幕带重点字拼音。每课背一段：课上读、回家读、早读读。</p>
-    <ol>
-      <li><a href="ketang/kq-1.html">第1课 · 兰芝被遣</a></li>
-      <li><a href="ketang/kq-2.html">第2课 · 精妆辞别·大道结誓</a></li>
-      <li><a href="ketang/kq-3.html">第3课 · 回家与逼婚</a></li>
-      <li><a href="ketang/kq-4.html">第4课 · 迎亲与路上相会</a></li>
-      <li><a href="ketang/kq-5.html">第5课 · 合葬与回到开头</a></li>
-    </ol>
-  </div>
-
-  <h2 class="grade">六年级</h2>
-  <div class="card">
-    <h3>李白诗选（剧场版）</h3>
-    <p>全班是跟在李白身边的少年“我”。原文一字不改，字幕带重点字拼音；李白念的原文按情绪逐句处理，可在右上角关掉“原文朗读”。</p>
-    <ol>
-      <li><a href="ketang/g6-libai-1.html">李白① · 行路难</a></li>
-      <li><a href="ketang/g6-libai-3.html">李白③ · 将进酒</a></li>
-    </ol>
-  </div>
-
-  <footer>投屏引擎沿用 Hora 语文“弦歌”课堂版。配图仅供课堂教学，已在画面中注明出处。</footer>
+  <p class="sub"><a href="xue/">→ 回家学习首页（登录、全部课程）</a>　<a href="xue/teacher.html">老师后台</a></p>
+  <div id="list"></div>
+  <footer>投屏引擎沿用 Hora 语文“弦歌”课堂版。配图仅供课堂教学，已在画面中注明出处。名家诵读为外部网站链接，点击后在新窗口打开。</footer>
 </main>
-</body>
-</html>
+<script src="xue/lessons.js"></script>
+<script>
+var G={G4:"四年级",G6:"六年级"},h="";
+["G4","G6"].forEach(function(k){
+  var ls=XUE_LESSONS.filter(function(l){return l.klass===k});
+  h+='<h2 class="grade">'+G[k]+'</h2>';
+  ls.forEach(function(l){
+    var b='';
+    if(l.ketang)b+='<a class="go" href="'+l.ketang+'">课堂投屏</a>';
+    if(l.ready)b+='<a class="go" href="xue/'+(l.lian?'lian.html?l='+l.id:'ke.html?l='+l.id)+'">回家学习'+(l.lian?'（每日关卡）':'')+'</a>';
+    if(l.reading)b+='<a class="go ext" target="_blank" rel="noopener" href="'+l.reading.url+'">名家诵读 ↗</a>';
+    h+='<div class="card"><h3>'+l.title+'</h3><p>'+l.sub+'</p><div class="gos">'+b+'</div>'+(l.reading?'<p class="rdn">'+l.reading.title+'</p>':'')+'</div>';
+  });
+});
+document.getElementById("list").innerHTML=h;
+</script>
+</body></html>

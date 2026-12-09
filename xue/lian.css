@@ -1,43 +1,120 @@
 [hidden]{display:none!important}
-/* 每日关卡页面样式（接在 xue.css 之后） */
-.lbar{position:sticky;top:0;z-index:6;background:rgba(246,239,224,.97);border-bottom:2px solid var(--line);padding:8px 4px 6px;margin:0 -4px 10px}
+/* 每日关卡 · 界面：宣纸、墨色、朱印。动效只有淡入，没有声音、没有闪烁。 */
+:root{--ink2:#4a4238;--ok2:#2f7a4a;--amber:#a8691a}
+@keyframes inkIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes sealIn{from{opacity:0;transform:scale(1.35) rotate(-14deg)}to{opacity:1;transform:scale(1) rotate(-5deg)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.enter{animation:inkIn .28s ease-out}
+.fade{animation:fadeIn .35s ease-out}
+@media (prefers-reduced-motion:reduce){.enter,.fade,.opt.right::after{animation:none!important}}
+
+/* 顶部条：第几天、阶段、答对、倒计时 */
+.lbar{position:sticky;top:0;z-index:6;background:rgba(246,239,224,.96);backdrop-filter:blur(4px);border-bottom:1px solid var(--line);padding:8px 4px 7px;margin:0 -4px 14px}
 .lbar .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.lbar .dayname{font-family:"WenKai","Kaiti SC",serif;font-size:26px;color:var(--zhu)}
-.lbar .ph{color:var(--soft);font-size:16px}
-.lbar .clock{margin-left:auto;font-variant-numeric:tabular-nums;font-size:26px;font-weight:700}
-.lbar .clock.low{color:var(--warn)}
-.lbar .clock.vlow{color:#c0392b;animation:pulse 1s infinite}
-.tbar{height:8px;border-radius:6px;background:#eadfc8;overflow:hidden;margin-top:6px}
-.tbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .5s linear}
-.bprog{color:var(--soft);font-size:15px;margin-bottom:6px}
-.big{font-size:23px}
-.gate li{margin:8px 0}
-.gate .check{display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:19px;color:inherit}
-.gate .check input{width:26px;height:26px;margin-top:3px;flex:none}
-.sline{font-family:"WenKai","Kaiti SC",serif;font-size:34px;line-height:2}
-.sline u{text-decoration-color:var(--zhu);text-decoration-thickness:3px;text-underline-offset:6px}
-.fb{margin-top:10px;padding:10px 14px;border-radius:10px;font-size:19px}
-.fb.good{background:#dcefe2;color:var(--ok)}
-.fb.soft{background:#fdf3e4;color:#7a4b00}
-.shake{animation:shake .35s}
-@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-.pairs{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px}
-.pairs .pc{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;font-size:20px;cursor:pointer;text-align:center;font-family:inherit}
-.pairs .pc.l{font-family:"WenKai",serif;font-size:30px}
-.pairs .pc.sel{border-color:var(--blue);background:#e9f0fb}
-.pairs .pc.done{border-color:var(--ok);background:#dcefe2;cursor:default}
-.ordbox{display:flex;flex-direction:column;gap:8px;margin:8px 0}
-.slot{min-height:54px;border:2px dashed var(--line);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;background:#fffdf6}
-.slot .no{width:30px;height:30px;border-radius:50%;background:var(--zhu);color:#fff;text-align:center;line-height:30px;flex:none;font-size:17px}
-.slot.fill{border-style:solid;cursor:pointer;background:#fff}
-.pickc{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;font-size:20px;cursor:pointer;text-align:left;font-family:inherit}
-.pickc.used{opacity:.3;cursor:default}
-.recbox .recline{font-family:"WenKai","Kaiti SC",serif;font-size:30px;line-height:2.1}
-.sentok{background:#dcefe2;border:2px solid var(--ok);color:var(--ok);border-radius:12px;padding:12px 16px;font-size:21px;margin:12px 0}
-.tree{font-size:76px;line-height:1.1;text-align:center;margin:6px 0}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
-.kcard{border:2px solid #c9a96a;background:#fff8e6;border-radius:12px;padding:10px 12px}
+.lbar .dayname{font-family:"WenKai","Kaiti SC",serif;font-size:25px;color:var(--zhu);letter-spacing:.06em}
+.lbar .ph{color:var(--soft);font-size:15px}
+.lbar .chip{font-size:14px;color:var(--ok2);background:#e6f1e9;border-radius:20px;padding:2px 12px}
+.lbar .clock{margin-left:auto;font-variant-numeric:tabular-nums;font-size:22px;color:var(--ink2)}
+.lbar .clock.low{color:var(--amber)}
+.lbar .clock.vlow{color:#9a3a2a}
+.tbar{height:4px;border-radius:4px;background:#e6dbc3;overflow:hidden;margin-top:7px}
+.tbar i{display:block;height:100%;width:0;background:#7da58a;transition:width .5s linear}
+.badge{font-size:13px;background:#e9f0fb;color:var(--blue);border-radius:10px;padding:1px 8px}
+
+/* 题卡 */
+.qcard{background:#fffaf0;border:1px solid var(--line);border-radius:18px;padding:22px 26px 24px;margin:6px 0 18px;box-shadow:0 1px 0 #fff inset,0 6px 22px rgba(80,60,30,.07);position:relative}
+.qcard h2.kai{font-size:27px;margin:0 0 2px;letter-spacing:.04em}
+.qcard .tip{color:var(--soft);font-size:16px;margin:0 0 10px}
+.dots{display:flex;gap:7px;align-items:center;margin:2px 0 14px}
+.dots i{width:11px;height:11px;border-radius:50%;border:1.5px solid #b8a889;background:transparent;display:inline-block;transition:background .3s}
+.dots i.ok{background:#4f8a63;border-color:#4f8a63}
+.dots i.no{background:#d3bf94;border-color:#c4ac7a}
+.dots i.cur{border-color:var(--zhu);box-shadow:0 0 0 3px rgba(163,56,42,.13)}
+.dots span{margin-left:8px;color:var(--soft);font-size:15px}
+.qt{font-size:26px;line-height:1.6;margin:4px 0 14px;font-family:"WenKai","Kaiti SC",serif}
+.sline{font-family:"WenKai","Kaiti SC",serif;font-size:36px;line-height:1.9;display:flex;align-items:center;gap:12px}
+.sline u{text-decoration-color:var(--zhu);text-decoration-thickness:3px;text-underline-offset:7px}
+.ask{color:var(--soft);font-size:17px;margin:0 0 12px}
+
+/* 选项：整行，序号，选中后落朱印 */
+.olist{display:flex;flex-direction:column;gap:10px}
+.opt{position:relative;display:flex;align-items:center;gap:14px;text-align:left;width:100%;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:14px 18px;font-size:23px;cursor:pointer;font-family:inherit;color:var(--ink);transition:border-color .2s,background .2s,transform .12s}
+.opt::before{content:attr(data-n);flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid #cbbd9f;color:var(--soft);font-size:16px;line-height:29px;text-align:center;font-family:"WenKai",serif}
+.opt:hover:not(:disabled){border-color:#c9a8a0;background:#fffdf8}
+.opt:active:not(:disabled){transform:scale(.995)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:#4f8a63;background:#f1f8f3;opacity:1;color:var(--ink)}
+.opt.right::before{background:#4f8a63;border-color:#4f8a63;color:#fff}
+.opt.right::after{content:"对";position:absolute;right:16px;top:50%;margin-top:-17px;width:34px;height:34px;background:var(--zhu);color:#f6efe0;font-family:"WenKai",serif;font-size:22px;line-height:34px;text-align:center;border-radius:4px;transform:rotate(-5deg);animation:sealIn .35s ease-out}
+.opt.wrong{border-color:#d3bf94;background:#fbf4e4;color:#7a6a4a;opacity:1}
+.opt:disabled:not(.right):not(.wrong){opacity:.5}
+.opt.sel{border-color:var(--blue);background:#eef3fb}
+
+/* 伴学：长歌 清弦 的小半身像 + 一句话 */
+.say{display:flex;gap:14px;align-items:flex-end;margin:16px 0 4px;animation:fadeIn .4s ease-out}
+.av{width:96px;height:96px;overflow:hidden;position:relative;flex:none;border-radius:50% 50% 14px 14px;background:linear-gradient(#f3e8cf,#efe2c4)}
+.av img{position:absolute;left:-22px;top:0;width:140px;height:auto;max-width:none}
+.say .bub{position:relative;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:10px 16px;font-size:19px;line-height:1.55;max-width:560px}
+.say .bub::before{content:"";position:absolute;left:-9px;bottom:20px;width:14px;height:14px;background:#fff;border-left:1.5px solid var(--line);border-bottom:1.5px solid var(--line);transform:rotate(45deg)}
+.say .bub b{color:var(--zhu);font-family:"WenKai",serif;font-weight:400;margin-right:6px}
+.nextbar{margin-top:14px}
+
+/* 连线 */
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:12px 26px}
+.pairs .pc{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:14px 16px;font-size:21px;cursor:pointer;text-align:center;font-family:inherit;color:var(--ink);transition:border-color .2s,background .2s}
+.pairs .pc.l{font-family:"WenKai","Kaiti SC",serif;font-size:32px}
+.pairs .pc:hover:not(.done){border-color:#c9a8a0}
+.pairs .pc.sel{border-color:var(--blue);background:#eef3fb}
+.pairs .pc.done{border-color:#4f8a63;background:#f1f8f3;cursor:default}
+.pairs .pc.miss{border-color:#d3bf94;background:#fbf4e4;transition:none}
+
+/* 排序 */
+.ordbox{display:flex;flex-direction:column;gap:9px;margin:8px 0}
+.slot{min-height:56px;border:1.5px dashed #cdbfa2;border-radius:14px;padding:10px 16px;display:flex;gap:12px;align-items:center;background:#fffdf6;font-size:21px}
+.slot .no{width:30px;height:30px;border-radius:50%;background:var(--zhu);color:#f6efe0;text-align:center;line-height:30px;flex:none;font-size:16px;font-family:"WenKai",serif}
+.slot.fill{border-style:solid;border-color:#b9a47b;cursor:pointer;background:#fff;animation:fadeIn .25s ease-out}
+.pickc{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 16px;font-size:21px;cursor:pointer;text-align:left;font-family:inherit;color:var(--ink);transition:border-color .2s}
+.pickc:hover:not(.used){border-color:#c9a8a0}
+.pickc.used{opacity:.28;cursor:default}
+
+/* 反馈条、小结 */
+.fb{margin-top:12px;padding:11px 16px;border-radius:12px;font-size:19px;animation:fadeIn .3s ease-out}
+.fb.good{background:#edf6ef;color:#2c6a42}
+.fb.soft{background:#fbf4e4;color:#7a5a1e}
+.sumcard{text-align:center;padding:12px 0 6px}
+.sumcard .num{font-family:"WenKai",serif;font-size:64px;color:var(--zhu);line-height:1.1}
+.sumcard .num small{font-size:28px;color:var(--soft)}
+.sumcard .dots{justify-content:center;margin:8px 0 14px}
+.sumcard p{font-size:21px;margin:6px auto;max-width:520px}
+
+/* 录音 */
+.recbox .recline{font-family:"WenKai","Kaiti SC",serif;font-size:32px;line-height:2.05}
+.rec{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.sentok{background:#edf6ef;border:1.5px solid #4f8a63;color:#2c6a42;border-radius:14px;padding:12px 18px;font-size:21px;margin:12px 0;animation:fadeIn .4s ease-out}
+.rd{display:inline-block;margin:6px 0 2px;font-size:16px;color:var(--soft);border-bottom:1px solid #cbbd9f;text-decoration:none}
+.rd:hover{color:var(--zhu)}
+.skip{margin-top:8px;font-size:15px;color:var(--soft)}
+.skip button{background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+
+/* 入口页、结束页 */
+.gate .steps{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+.gate .steps div{flex:1;min-width:150px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:17px}
+.gate .steps b{display:block;font-family:"WenKai",serif;font-weight:400;font-size:22px;color:var(--zhu)}
+.gate ol{padding-left:1.4em}.gate li{margin:7px 0}
+.gate .check{display:flex;gap:10px;align-items:flex-start;margin:18px 0 12px;font-size:19px;color:inherit}
+.gate .check input{width:26px;height:26px;margin-top:3px;flex:none;accent-color:var(--zhu)}
+.big{font-size:22px}
+.tree{display:flex;justify-content:center;margin:6px 0}
+.tree svg{width:150px;height:150px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.kcard{border:1.5px solid #c9a96a;background:#fff8e6;border-radius:14px;padding:12px 14px;animation:fadeIn .5s ease-out}
 .kcard b{font-family:"WenKai",serif;font-size:30px;font-weight:400;color:var(--zhu)}
-.kcard.empty{border-style:dashed;border-color:var(--line);background:transparent;color:var(--soft);text-align:center;padding:24px 8px}
-.dsel{display:flex;gap:8px;flex-wrap:wrap}
-@media (max-width:600px){.sline{font-size:27px}.pairs .pc.l{font-size:25px}}
+.kcard.empty{border-style:dashed;border-color:var(--line);background:transparent;color:var(--soft);text-align:center;padding:26px 8px;animation:none}
+.dsel{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+@media (max-width:600px){.sline{font-size:28px}.pairs .pc.l{font-size:26px}.qcard{padding:16px}.opt{font-size:20px}.av{width:76px;height:76px}}
+
+@keyframes sh{0%,100%{transform:none}30%{transform:translateX(-4px)}70%{transform:translateX(4px)}}
+.shake{animation:sh .3s ease-in-out}
+.tree svg{display:block}
+.bub.soft{border-color:#d3bf94;background:#fffaf0}
+.bub.good{border-color:#a9cdb4}

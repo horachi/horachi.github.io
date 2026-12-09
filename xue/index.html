@@ -75,7 +75,7 @@
           var dd = function (n, t) { var x = p["d" + n]; return '<span class="dot ' + (x && x.t ? "done" : "") + '">' + (x && x.t ? "✓ " : "") + t + "</span>"; };
           return '<div class="card lesson"><a href="ke.html?l=' + L.id + '" style="text-decoration:none;color:inherit">' + inner + '</a>' +
             '<div class="dots" style="margin-top:12px">' + dd(1, "第1天 认") + dd(2, "第2天 想") + dd(3, "第3天 背") + '</div>' +
-            '<p style="margin:10px 0 0"><a class="btn ok sm" href="lian.html?l=' + L.id + '">每日关卡（家长陪伴 20 分钟）→</a></p></div>';
+            '<p style="margin:10px 0 0"><a class="btn ok sm" href="lian.html?l=' + L.id + '">每日关卡（家长陪伴 20 分钟）→</a> ' + (L.ketang ? '<a class="btn ghost sm" href="../' + L.ketang + '">课堂投屏版</a> ' : "") + (L.reading ? '<a class="btn ghost sm" target="_blank" rel="noopener" href="' + L.reading.url + '">名家诵读 ↗</a>' : "") + '</p></div>';
         }
         return L.ready ? '<a class="card lesson" href="ke.html?l=' + L.id + '">' + inner + '</a>' : '<div class="card lesson" style="opacity:.6">' + inner + '</div>';
       }).join("") || '<p class="muted">你的班级还没有课。</p>';
