@@ -24,6 +24,8 @@ VOICES = {
     "hy":  ("zh-CN-XiaoxiaoNeural", "+4%", "+2Hz"),   # 徽音老师：晓晓（11-02：语速、音调提回来，更有精神）
     "ou":  ("zh-CN-YunjianNeural", "-10%", "-8Hz"),   # 欧阳修：同 zuiweng-ke/conf.js（爽朗、从容）
     "lb":  ("zh-CN-YunjianNeural", "-12%", "-6Hz"),   # 李白：对话部分（原文另用 libai_voice.py 逐句录）
+    "yq":  ("zh-CN-YunyangNeural", "-16%", "-8Hz"),   # 弈秋：云扬·沉稳的老棋师（20 学弈）
+    "mz":  ("zh-CN-YunjianNeural", "-14%", "-4Hz"),   # 孟子：原文另用 xueyi_voice.py 按节奏逐小句录
 }
 # 录完统一响度（-14 LUFS，和视频平台差不多响），教室里听得清；页面里还会再加增益和压缩
 LOUD = "loudnorm=I=-14:TP=-1.0:LRA=7"
