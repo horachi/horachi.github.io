@@ -164,7 +164,7 @@
 
   /* ③ 名句过关 */
   (function () {
-    var half = function (t) { var a = t.split("，"); return a[0] + "，" + a[1].replace(/[^。]/g, "＿"); };
+    var half = function (t) { return t.split("，")[0] + "，……"; };
     $("#lineBox").innerHTML = D.lines.map(function (l, i) { return '<div class="ln" data-i="' + i + '"><button class="play" type="button" aria-label="听这一句">▶</button><span class="pre">' + X.esc(half(l[0])) + '</span><span class="full" hidden>' + X.esc(l[0]) + "</span></div>"; }).join("");
     $("#lineBox").querySelectorAll(".ln").forEach(function (ln) {
       ln.querySelector(".play").onclick = function () {
