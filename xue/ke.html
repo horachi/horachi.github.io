@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>回家学习 · Hora 中文</title>
-<link rel="stylesheet" href="xue.css?v=1208a">
+<link rel="stylesheet" href="xue.css?v=1210a">
 </head><body><main>
 <header class="top"><a class="btn ghost sm" href="index.html">← 我的课</a><h1 id="title"></h1><span class="who" id="who"></span></header>
 <div class="muted" id="sub" style="margin:-8px 0 6px"></div>
@@ -68,14 +68,14 @@
 </section>
 <div class="toast" hidden></div>
 </main>
-<script src="config.js?v=1208a"></script><script src="xue.js?v=1208a"></script><script src="lessons.js?v=1208a"></script>
+<script src="config.js?v=1210a"></script><script src="xue.js?v=1210a"></script><script src="lessons.js?v=1210a"></script>
 <script>
 (function () {
   var $ = X.$, me = X.me();
   if (!me) { location.href = "index.html"; return; }
   var id = (location.search.match(/[?&]l=([\w-]+)/) || [])[1];
-  var s1 = document.createElement("script"); s1.src = "data/" + id + ".js?v=1208a";
-  var s2 = document.createElement("script"); s2.src = "audio/" + id + "/map.js?v=1208a";
+  var s1 = document.createElement("script"); s1.src = "data/" + id + ".js?v=1210a";
+  var s2 = document.createElement("script"); s2.src = "audio/" + id + "/map.js?v=1210a";
   var loaded = 0; s1.onload = s2.onload = function () { if (++loaded === 2) start(); }; s2.onerror = function () { window.XUE_AUDIO = {}; if (++loaded === 2) start(); };
   s1.onerror = function () { document.body.innerHTML = "<p style='padding:30px'>这一课还没有上线。<a href='index.html'>返回</a></p>"; };
   document.head.appendChild(s1); document.head.appendChild(s2);

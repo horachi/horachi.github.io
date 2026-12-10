@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>老师后台 · 回家学习</title>
-<link rel="stylesheet" href="xue.css?v=1208a">
+<link rel="stylesheet" href="xue.css?v=1210a">
 </head><body><main style="max-width:1200px">
 <header class="top"><span class="seal">弦<br>歌</span><h1>老师后台</h1><span class="who" id="mode"></span></header>
 
@@ -16,8 +16,8 @@
 
 <section id="main" hidden>
   <div class="card">
-    <h2 class="kai" style="margin-top:0">录音（最新的在上面）</h2>
-    <p class="muted">点 ▶ 听；听完点“通过”或“再读”，可以写一句话，孩子下次登录就看得到。</p>
+    <h2 class="kai" style="margin-top:0">录音和照片（最新的在上面）</h2>
+    <p class="muted">录音：点 ▶ 听，再点“通过”或“再读”，可以写一句话，孩子下次登录就看得到。<br>期末复习单照片：点“看照片”。一次交的几张照片，评语写在最后一张上（孩子看到的是最后一张的评语）。</p>
     <p><label style="display:inline;margin:0">只看：</label>
       <select id="fLesson" style="width:auto;font-size:17px"></select>
       <select id="fStatus" style="width:auto;font-size:17px"><option value="">全部</option><option value="new">还没听</option><option value="通过">通过</option><option value="再读">再读</option></select></p>
@@ -25,7 +25,7 @@
   </div>
   <div class="card">
     <h2 class="kai" style="margin-top:0">进度总表</h2>
-    <p class="muted">每格：预、录、测（分数）、背。</p>
+    <p class="muted">每格：预、录、测（分数）、背。期末总复习：测（分数）、照（张数）、名句。</p>
     <div style="overflow-x:auto" id="matrix"></div>
   </div>
   <div class="card">
@@ -43,7 +43,7 @@
 </section>
 <div class="toast" hidden></div>
 </main>
-<script src="config.js?v=1208a"></script><script src="xue.js?v=1208a"></script><script src="lessons.js?v=1208a"></script>
+<script src="config.js?v=1210a"></script><script src="xue.js?v=1210a"></script><script src="lessons.js?v=1210a"></script>
 <script>
 (function () {
   var $ = X.$, tpw = null, D = null, setting = false;
@@ -79,7 +79,12 @@
     var fl = $("#fLesson").value, fs = $("#fStatus").value;
     var list = D.recs.slice().reverse().filter(function (r) { return (!fl || r.lesson === fl) && (!fs || (fs === "new" ? !r.status : r.status === fs)); });
     $("#recs").innerHTML = list.length ? list.map(function (r) {
-      var pill = r.status === "通过" ? '<span class="pill ok">通过</span>' : r.status === "再读" ? '<span class="pill again">再读</span>' : '<span class="pill new">还没听</span>';
+      var photo = /^照片/.test(String(r.dur || "")), lastPh = photo && /^照片(\d+)\/\1$/.test(String(r.dur));
+      var pill = r.status === "通过" ? '<span class="pill ok">' + (photo ? "改好了" : "通过") + '</span>' : r.status === "再读" ? '<span class="pill again">' + (photo ? "请再改" : "再读") + '</span>' : '<span class="pill new">' + (photo ? "还没看" : "还没听") + '</span>';
+      if (photo) return '<div class="q" data-row="' + r.row + '"><b>' + X.esc(r.name) + "</b> · " + X.esc(LT[r.lesson] || r.lesson) + ' <span class="muted">' + fmt(r.time) + " · " + X.esc(r.dur) + "</span> " + (lastPh ? pill : "") +
+        '<div class="rec" style="margin-top:6px"><button class="btn soft sm" data-play="' + X.esc(r.id) + '" data-img="1" type="button">🖼 看照片</button>' +
+        (lastPh ? '<textarea class="cm" rows="2" placeholder="写给孩子的评语（可不写）" style="max-width:520px;font-size:16px;padding:6px 10px">' + X.esc(r.comment || "") + '</textarea>' +
+        '<button class="btn ok sm" data-st="通过" type="button">改好了</button><button class="btn sm" data-st="再读" type="button" style="background:#b26b00">请再改</button>' : "") + '</div><div class="ph"></div></div>';
       return '<div class="q" data-row="' + r.row + '"><b>' + X.esc(r.name) + "</b> · " + X.esc(LT[r.lesson] || r.lesson) + ' <span class="muted">' + fmt(r.time) + (r.dur ? " · " + r.dur + " 秒" : "") + "</span> " + pill +
         '<div class="rec" style="margin-top:6px"><button class="btn soft sm" data-play="' + X.esc(r.id) + '" type="button">▶ 听</button><audio controls hidden></audio>' +
         '<input type="text" class="cm" value="' + X.esc(r.comment || "") + '" placeholder="写一句话给孩子（可不写）" style="max-width:420px;font-size:17px;padding:6px 10px">' +
@@ -93,7 +98,9 @@
           b.disabled = false; b.textContent = "▶ 听";
           if (!r.ok) { X.toast(X.errText(r.err)); return; }
           var bin = atob(r.b64), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-          au.src = URL.createObjectURL(new Blob([arr], { type: r.mime || "audio/webm" })); au.hidden = false; b.hidden = true; au.play().catch(function () {});
+          var bl = new Blob([arr], { type: r.mime || "audio/webm" });
+          if (b.dataset.img || /^image\//.test(r.mime || "")) { q.querySelector(".ph").innerHTML = '<a href="' + URL.createObjectURL(bl) + '" target="_blank"><img src="' + URL.createObjectURL(bl) + '" style="max-width:100%;max-height:900px;border:1px solid #ccc;border-radius:8px;margin-top:8px" alt="照片"></a>'; b.hidden = true; return; }
+          au.src = URL.createObjectURL(bl); au.hidden = false; b.hidden = true; au.play().catch(function () {});
         });
       };
       q.querySelectorAll("[data-st]").forEach(function (b) {
@@ -117,6 +124,7 @@
         h += "<tr><td style='text-align:left'>" + X.esc(s.name) + "</td>" + ls.map(function (L) {
           var p = D.progress[String(s.code).toUpperCase() + "|" + L.id] || {};
           var c = function (on, t) { return '<span class="pill ' + (on ? "ok" : "") + '">' + t + "</span>"; };
+          if (L.final) return "<td>" + c(p.s1, "测" + (p.s1 ? " " + p.s1.best + "/" + p.s1.total : "")) + c(p.s2, "照" + (p.s2 ? " " + p.s2.n : "")) + c(p.s3 === "会背", "名句" + (p.s3 === "还不熟" ? "?" : "")) + "</td>";
           return "<td>" + c(p.s1, "预") + c(p.s2, "录") + c(p.s3, "测" + (p.s3 ? " " + p.s3.best + "/" + p.s3.total : "")) + c(p.s4 === "会背", "背" + (p.s4 === "还不熟" ? "?" : "")) + (L.lian ? "<br>" + [1, 2, 3].map(function (n) { var x = p["d" + n]; return '<span class="pill ' + (x && x.done ? "ok" : x && x.started && !x.t ? "new" : x && x.t ? "again" : "") + '">关' + n + (x && x.rec ? "·录" : "") + (x && x.timeout ? "·超时" : "") + "</span>"; }).join("") + (p.seeds != null ? ' <span class="muted">🌱' + p.seeds + "</span>" : "") : "") + "</td>";
         }).join("") + "</tr>";
       });

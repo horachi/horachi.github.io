@@ -1,6 +1,7 @@
 /* 课程目录（课堂投屏 ketang、回家学习、名家诵读 reading 都从这里取）。reading 是外链，只跳转不下载。
    ready:false 的课先显示“即将上线”。 */
 window.XUE_LESSONS = [
+  { id: "g4-final", klass: "G4", title: "★ 期末总复习", sub: "线上小测 · 交复习单照片 · 名句过关", ready: true, final: true, page: "final.html" },
   { id: "kq-1", klass: "G4", title: "孔雀东南飞 · 第1课", sub: "兰芝被遣", ready: true, lian: true, ketang: "ketang/kq-1.html", reading:{title:"《孔雀东南飞》诵读（中华经典资源库）",url:"https://www.bilibili.com/video/BV1qJ411D7hm/"} },
   { id: "kq-2", klass: "G4", title: "孔雀东南飞 · 第2课", sub: "精妆辞别·大道结誓", ready: true, ketang: "ketang/kq-2.html", reading:{title:"《孔雀东南飞》诵读（中华经典资源库）",url:"https://www.bilibili.com/video/BV1qJ411D7hm/"} },
   { id: "kq-3", klass: "G4", title: "孔雀东南飞 · 第3课", sub: "回家与逼婚", ready: true, ketang: "ketang/kq-3.html", reading:{title:"《孔雀东南飞》诵读（中华经典资源库）",url:"https://www.bilibili.com/video/BV1qJ411D7hm/"} },

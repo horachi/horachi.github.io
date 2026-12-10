@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>回家学习 · Hora 中文</title>
-<link rel="stylesheet" href="xue.css?v=1208a">
+<link rel="stylesheet" href="xue.css?v=1210a">
 </head><body><main>
 <header class="top"><span class="seal">弦<br>歌</span><h1>回家学习</h1><span class="who" id="who"></span></header>
 
@@ -27,7 +27,7 @@
   <p style="margin-top:20px"><button class="btn ghost sm" id="out" type="button">退出登录</button>　<a class="muted" href="../">← 回课程首页</a></p>
 </section>
 </main>
-<script src="config.js?v=1208a"></script><script src="xue.js?v=1208a"></script><script src="lessons.js?v=1208a"></script>
+<script src="config.js?v=1210a"></script><script src="xue.js?v=1210a"></script><script src="lessons.js?v=1210a"></script>
 <script>
 (function () {
   var $ = X.$, code0 = "", first = false;
@@ -67,6 +67,11 @@
         var p = (r.progress || {})[L.id] || {}, rv = (r.reviews || {})[L.id];
         var d = function (on, t, cls) { return '<span class="dot ' + (on ? (cls || "done") : "") + '">' + (on ? "✓ " : "") + t + "</span>"; };
         var rvTxt = rv ? (rv.status === "通过" ? '<span class="dot done">老师：通过</span>' : rv.status === "再读" ? '<span class="dot warn">老师：再读一次</span>' : '<span class="dot">录音已交，老师还没听</span>') : "";
+        if (L.final) {
+          var fin = '<h3>' + X.esc(L.title) + '</h3><div class="muted">' + X.esc(L.sub) + '</div><div class="dots">' + d(p.s1, "小测" + (p.s1 ? " " + p.s1.best + "/" + p.s1.total : "")) + d(p.s2, "照片" + (p.s2 ? " " + p.s2.n + " 张" : "")) + d(p.s3, "名句" + (p.s3 ? "：" + p.s3 : ""), p.s3 === "会背" ? "done" : "warn") +
+            (rv ? (rv.status === "通过" ? '<span class="dot done">老师：改好了</span>' : rv.status === "再读" ? '<span class="dot warn">老师：请再改一改</span>' : '<span class="dot">照片已交，老师还没看</span>') : "") + '</div>';
+          return '<a class="card lesson" href="' + L.page + '" style="border:2px solid var(--zhu)">' + fin + '</a>';
+        }
         var inner = '<h3>' + X.esc(L.title) + '</h3><div class="muted">' + X.esc(L.sub) + '</div>' +
           (L.ready ? '<div class="dots">' + d(p.s1, "预习") + d(p.s2, "跟读录音") + d(p.s3, "字词检测" + (p.s3 ? " " + p.s3.best + "/" + p.s3.total : "")) + d(p.s4, "背诵" + (p.s4 ? "：" + p.s4 : ""), p.s4 === "会背" ? "done" : "warn") + rvTxt + '</div>'
                    : '<div class="dots"><span class="dot">即将上线</span></div>');

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>期末总复习 · 回家学习</title>
+<link rel="stylesheet" href="xue.css?v=1210a">
+<style>
+.sec{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;background:#efe4cf;color:var(--soft);margin-right:6px;vertical-align:2px}
+.shots{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.shots figure{margin:0;width:150px;text-align:center;font-size:14px;color:var(--soft)}
+.shots img{width:150px;height:200px;object-fit:cover;border:1px solid var(--line);border-radius:8px;background:#fff}
+.lines .ln{display:flex;align-items:center;gap:10px;padding:4px 6px;border-radius:8px}
+.lines .ln.on{background:#f6e3c4}
+</style>
+</head><body><main>
+<header class="top"><a class="btn ghost sm" href="index.html">← 我的课</a><h1 id="title">期末总复习</h1><span class="who" id="who"></span></header>
+<div class="muted" id="sub" style="margin:-8px 0 6px"></div>
+<nav class="tabs" id="tabs"></nav>
+
+<section class="step" id="st1" hidden>
+  <div class="card">
+    <h2 class="kai" style="margin-top:0">① 线上小测</h2>
+    <p class="muted">做完点“交卷”，马上知道对错。可以重做，老师看你最好的一次和最后一次。这些题和纸上的复习单不一样，两样都要做哦。</p>
+    <div id="quizBox"></div>
+    <p><button class="btn" id="submitQ" type="button">交卷</button> <button class="btn soft" id="redoQ" type="button" hidden>再做一次</button></p>
+    <div id="quizRes"></div>
+  </div>
+</section>
+
+<section class="step" id="st2" hidden>
+  <div class="card">
+    <h2 class="kai" style="margin-top:0">② 交复习单照片</h2>
+    <p class="muted">纸上的复习单做完、用红笔自己改过以后，每一页拍一张照片。拍的时候：纸放平、光线亮、整页都拍进去、字要看得清。</p>
+    <p><label class="btn soft" for="pick" style="display:inline-flex;margin:0;color:var(--ink)">📷 选照片 / 拍照</label>
+      <input type="file" id="pick" accept="image/*" multiple hidden></p>
+    <div class="shots" id="shots"></div>
+    <p><button class="btn ok" id="sendShots" type="button" disabled>交给老师</button> <span class="muted" id="shotMsg"></span></p>
+    <div class="err" id="shotErr"></div>
+    <div id="reviewBox"></div>
+  </div>
+</section>
+
+<section class="step" id="st3" hidden>
+  <div class="card">
+    <h2 class="kai" style="margin-top:0">③ 名句过关</h2>
+    <p class="muted">《孔雀东南飞》十句名句，期末一定会用到。先点 ▶ 听，再遮住后半句自己背。</p>
+    <div class="recite lines" id="lineBox"></div>
+    <p><button class="btn soft" id="showFull" type="button">看完整句子</button></p>
+    <p>我背得：<button class="btn ok" id="selfOk" type="button">十句都会了</button> <button class="btn soft" id="selfNo" type="button">还有几句不熟</button></p>
+  </div>
+</section>
+<div class="toast" hidden></div>
+</main>
+<script src="config.js?v=1210a"></script><script src="xue.js?v=1210a"></script><script src="data/g4-final.js?v=1210a"></script>
+<script>
+(function () {
+  var $ = X.$, me = X.me(), D = window.XUE_DATA, id = D.id, P = {}, AU = new Audio();
+  if (!me) { location.href = "index.html"; return; }
+  $("#sub").textContent = D.sub; $("#who").textContent = me.name;
+  function save(data) { for (var k in data) P[k] = data[k]; return X.api("save", { code: me.code, pw: me.pw, lesson: id, data: data }).then(function (r) { if (!r.ok) X.toast("没存上：" + X.errText(r.err)); return r; }); }
+  X.api("state", { code: me.code, pw: me.pw }).then(function (r) {
+    if (!r.ok && (r.err === "badpw" || r.err === "nocode")) { X.logout(); return; }
+    P = (r.progress || {})[id] || {}; review((r.reviews || {})[id]); tabs(); show(Number(X.store.get("tab_" + id, 1)));
+  });
+
+  function tabs() {
+    var names = ["线上小测", "交复习单照片", "名句过关"], done = [P.s1, P.s2, P.s3 === "会背"];
+    $("#tabs").innerHTML = names.map(function (n, i) { return '<div class="tab" data-s="' + (i + 1) + '">' + (done[i] ? '<span class="ck">✓</span> ' : (i + 1) + " ") + n + "</div>"; }).join("");
+    $("#tabs").querySelectorAll(".tab").forEach(function (t) { t.onclick = function () { show(+t.dataset.s); }; });
+    var on = $("#tabs .tab[data-s='" + Number(X.store.get("tab_" + id, 1)) + "']"); if (on) on.classList.add("on");
+  }
+  function show(n) {
+    AU.pause(); X.store.set("tab_" + id, n);
+    for (var i = 1; i <= 3; i++) $("#st" + i).hidden = i !== n;
+    $("#tabs").querySelectorAll(".tab").forEach(function (t) { t.classList.toggle("on", +t.dataset.s === n); });
+    window.scrollTo(0, 0);
+  }
+  function review(rv) {
+    if (!rv) return;
+    var cls = rv.status === "再读" ? "review again" : "review";
+    $("#reviewBox").innerHTML = '<div class="' + cls + '"><b>' + (rv.status === "通过" ? "老师：改好了 ✓" : rv.status === "再读" ? "老师：请再改一改" : "照片已交，老师还没看") + "</b>" + (rv.comment ? "<div style='white-space:pre-wrap'>" + X.esc(rv.comment) + "</div>" : "") + "</div>";
+  }
+
+  /* ① 小测 */
+  (function () {
+    var box = $("#quizBox"), ans = {};
+    function render() {
+      ans = {};
+      box.innerHTML = D.quiz.map(function (q, i) {
+        var head = '<div class="qt"><span class="sec">' + X.esc(q.sec) + "</span>" + (i + 1) + ". " + X.esc(q.q) + "</div>";
+        if (q.fill) return '<div class="q" data-i="' + i + '">' + head + '<input type="text" style="max-width:320px" aria-label="答案"><div class="exp" hidden></div></div>';
+        return '<div class="q" data-i="' + i + '">' + head + '<div class="opts">' + q.opts.map(function (o, j) { return '<button class="opt" type="button" data-j="' + j + '">' + X.esc(o) + "</button>"; }).join("") + '</div><div class="exp" hidden></div></div>';
+      }).join("");
+      box.querySelectorAll(".q").forEach(function (qe) {
+        qe.querySelectorAll(".opt").forEach(function (b) { b.onclick = function () { qe.querySelectorAll(".opt").forEach(function (x) { x.classList.remove("sel"); }); b.classList.add("sel"); ans[qe.dataset.i] = +b.dataset.j; }; });
+      });
+      $("#submitQ").hidden = false; $("#redoQ").hidden = true; $("#quizRes").innerHTML = "";
+    }
+    render();
+    $("#submitQ").onclick = function () {
+      var right = 0, wrong = [];
+      box.querySelectorAll(".q").forEach(function (qe) {
+        var i = +qe.dataset.i, q = D.quiz[i], ok;
+        if (q.fill) { var v = qe.querySelector("input").value.replace(/[\s（）()]/g, ""); ok = [].concat(q.fill).some(function (a) { return a === v; }); qe.querySelector("input").style.borderColor = ok ? "var(--ok)" : "var(--zhu)"; }
+        else { ok = ans[i] === q.ans; qe.querySelectorAll(".opt").forEach(function (b, j) { b.disabled = true; if (j === q.ans) b.classList.add("right"); else if (j === ans[i]) b.classList.add("wrong"); }); }
+        var ex = qe.querySelector(".exp"); ex.hidden = false; ex.innerHTML = (ok ? "✓ 对了。" : "✗ 正确答案：" + X.esc(q.fill ? [].concat(q.fill)[0] : q.opts[q.ans]) + "。") + (q.exp ? " " + X.esc(q.exp) : "");
+        if (ok) right++; else wrong.push(i + 1);
+      });
+      var total = D.quiz.length, best = Math.max(right, (P.s1 && P.s1.best) || 0);
+      $("#quizRes").innerHTML = '<p class="score">' + right + " / " + total + "</p>" + (wrong.length ? '<p class="muted">错了第 ' + wrong.join("、") + " 题。看看上面的正确答案，翻书找一找，再做一次。</p>" : "<p>全对！</p>");
+      $("#submitQ").hidden = true; $("#redoQ").hidden = false;
+      save({ s1: { best: best, last: right, total: total, wrong: wrong, times: ((P.s1 && P.s1.times) || 0) + 1 } }).then(tabs);
+    };
+    $("#redoQ").onclick = function () { render(); window.scrollTo(0, $("#st1").offsetTop); };
+  })();
+
+  /* ② 照片：在手机/电脑上先压缩成 1600 像素以内的 JPG，再一张一张交 */
+  (function () {
+    var files = [];
+    function shrink(file) {
+      return new Promise(function (res, rej) {
+        var img = new Image(), url = URL.createObjectURL(file);
+        img.onload = function () {
+          var k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url); c.toBlob(function (b) { b ? res(b) : rej(); }, "image/jpeg", 0.82);
+        };
+        img.onerror = function () { rej(); }; img.src = url;
+      });
+    }
+    $("#pick").onchange = function () {
+      $("#shotErr").textContent = "";
+      var list = [].slice.call(this.files || []).filter(function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name); });
+      if (files.length + list.length > 8) { $("#shotErr").textContent = "最多 8 张。"; list = list.slice(0, 8 - files.length); }
+      Promise.all(list.map(function (f) { return shrink(f).catch(function () { return null; }); })).then(function (bs) {
+        bs.forEach(function (b) { if (b) files.push(b); else $("#shotErr").textContent = "有一张照片打不开，请换成普通照片（JPG）再选。"; });
+        draw();
+      });
+      this.value = "";
+    };
+    function draw() {
+      $("#shots").innerHTML = files.map(function (b, i) { return '<figure><img src="' + URL.createObjectURL(b) + '" alt="第' + (i + 1) + '页"><figcaption>第 ' + (i + 1) + ' 页 <button class="btn soft sm" data-del="' + i + '" type="button">删</button></figcaption></figure>'; }).join("");
+      $("#shots").querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () { files.splice(+b.dataset.del, 1); draw(); }; });
+      $("#sendShots").disabled = !files.length;
+      $("#shotMsg").textContent = files.length ? "共 " + files.length + " 张（复习单一共 5 页）" : "";
+    }
+    $("#sendShots").onclick = function () {
+      var btn = this, n = files.length, i = 0; if (!n) return;
+      btn.disabled = true; $("#shotErr").textContent = "";
+      (function next() {
+        if (i >= n) {
+          save({ s2: { n: n + ((P.s2 && P.s2.n) || 0), at: new Date().toISOString() } }).then(tabs);
+          X.toast("交上去了！老师会看。"); files = []; draw(); $("#shotMsg").textContent = "已交 " + n + " 张。"; review({ status: "", comment: "" }); return;
+        }
+        $("#shotMsg").textContent = "正在上传第 " + (i + 1) + " / " + n + " 张……";
+        X.blobToB64(files[i]).then(function (b64) {
+          return X.api("audio", { code: me.code, pw: me.pw, lesson: id, mime: "image/jpeg", b64: b64, dur: "照片" + (i + 1) + "/" + n });
+        }).then(function (r) {
+          if (!r.ok) { btn.disabled = false; $("#shotErr").textContent = "第 " + (i + 1) + " 张没传上去：" + X.errText(r.err) + "。请再点一次“交给老师”。"; files = files.slice(i); draw(); return; }
+          i++; next();
+        });
+      })();
+    };
+  })();
+
+  /* ③ 名句过关 */
+  (function () {
+    var half = function (t) { var a = t.split("，"); return a[0] + "，" + a[1].replace(/[^。]/g, "＿"); };
+    $("#lineBox").innerHTML = D.lines.map(function (l, i) { return '<div class="ln" data-i="' + i + '"><button class="play" type="button" aria-label="听这一句">▶</button><span class="pre">' + X.esc(half(l[0])) + '</span><span class="full" hidden>' + X.esc(l[0]) + "</span></div>"; }).join("");
+    $("#lineBox").querySelectorAll(".ln").forEach(function (ln) {
+      ln.querySelector(".play").onclick = function () {
+        $("#lineBox").querySelectorAll(".ln.on").forEach(function (x) { x.classList.remove("on"); }); ln.classList.add("on");
+        AU.src = "audio/" + D.lines[+ln.dataset.i][1]; AU.onended = function () { ln.classList.remove("on"); }; AU.play().catch(function () {});
+      };
+    });
+    $("#showFull").onclick = function () { var on = $("#lineBox .full").hidden; $("#lineBox").querySelectorAll(".full").forEach(function (x) { x.hidden = !on; }); $("#lineBox").querySelectorAll(".pre").forEach(function (x) { x.hidden = on; }); this.textContent = on ? "遮住后半句" : "看完整句子"; };
+    $("#selfOk").onclick = function () { save({ s3: "会背" }).then(function () { X.toast("真棒！"); tabs(); }); };
+    $("#selfNo").onclick = function () { save({ s3: "还不熟" }).then(function () { X.toast("明天早上再背一遍"); tabs(); }); };
+  })();
+})();
+</script>
+</body></html>
