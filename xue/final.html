@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>期末总复习 · 回家学习</title>
-<link rel="stylesheet" href="xue.css?v=1210a">
+<link rel="stylesheet" href="xue.css?v=1211a">
 <style>
 [hidden]{display:none!important}
 .sec{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;background:#efe4cf;color:var(--soft);margin-right:6px;vertical-align:2px}
@@ -28,8 +28,8 @@
 
 <section class="step" id="st2" hidden>
   <div class="card">
-    <h2 class="kai" style="margin-top:0">② 交复习单照片</h2>
-    <p class="muted">纸上的复习单做完、用红笔自己改过以后，每一页拍一张照片。拍的时候：纸放平、光线亮、整页都拍进去、字要看得清。</p>
+    <h2 class="kai" style="margin-top:0">交复习单照片</h2>
+    <p class="muted"><span class="vol" hidden>这一步是自愿的，帮助你复习。</span>纸上的复习单做完、用红笔自己改过以后，每一页拍一张照片。拍的时候：纸放平、光线亮、整页都拍进去、字要看得清。</p>
     <p><label class="btn soft" for="pick" style="display:inline-flex;margin:0;color:var(--ink)">📷 选照片 / 拍照</label>
       <input type="file" id="pick" accept="image/*" multiple hidden></p>
     <div class="shots" id="shots"></div>
@@ -50,7 +50,7 @@
 </section>
 <div class="toast" hidden></div>
 </main>
-<script src="config.js?v=1210a"></script><script src="xue.js?v=1210a"></script><script>(function(){var m=/[?&]l=([\w-]+)/.exec(location.search);document.write('<script src="data/'+(m?m[1]:"g4-final")+'.js?v=1211a"><\/script>');})();</script>
+<script src="config.js?v=1211a"></script><script src="xue.js?v=1211a"></script><script>(function(){var m=/[?&]l=([\w-]+)/.exec(location.search);document.write('<script src="data/'+(m?m[1]:"g4-final")+'.js?v=1211a"><\/script>');})();</script>
 <script>
 (function () {
   var $ = X.$, me = X.me(), D = window.XUE_DATA, id = D.id, P = {}, AU = new Audio();
@@ -62,11 +62,12 @@
   function save(data) { for (var k in data) P[k] = data[k]; return X.api("save", { code: me.code, pw: me.pw, lesson: id, data: data }).then(function (r) { if (!r.ok) X.toast("没存上：" + X.errText(r.err)); return r; }); }
   X.api("state", { code: me.code, pw: me.pw }).then(function (r) {
     if (!r.ok && (r.err === "badpw" || r.err === "nocode")) { X.logout(); return; }
-    P = (r.progress || {})[id] || {}; review((r.reviews || {})[id]); tabs(); show(Number(X.store.get("tab_" + id, 1)));
+    P = (r.progress || {})[id] || {}; review((r.reviews || {})[id]); tabs(); show(D.photoOnly ? 2 : Number(X.store.get("tab_" + id, 1)));
   });
 
   function tabs() {
     var names = ["线上小测", "交复习单照片", "名句过关"], done = [P.s1, P.s2, P.s3 === "会背"];
+    if (D.photoOnly) { $("#tabs").innerHTML = ""; document.querySelectorAll(".vol").forEach(function (x) { x.hidden = false; }); return; }
     $("#tabs").innerHTML = names.map(function (n, i) { return '<div class="tab" data-s="' + (i + 1) + '">' + (done[i] ? '<span class="ck">✓</span> ' : (i + 1) + " ") + n + "</div>"; }).join("");
     $("#tabs").querySelectorAll(".tab").forEach(function (t) { t.onclick = function () { show(+t.dataset.s); }; });
     var on = $("#tabs .tab[data-s='" + Number(X.store.get("tab_" + id, 1)) + "']"); if (on) on.classList.add("on");

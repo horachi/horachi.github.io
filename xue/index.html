@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>回家学习 · Hora 中文</title>
-<link rel="stylesheet" href="xue.css?v=1210a">
+<link rel="stylesheet" href="xue.css?v=1211a">
 </head><body><main>
 <header class="top"><span class="seal">弦<br>歌</span><h1>回家学习</h1><span class="who" id="who"></span></header>
 
@@ -27,7 +27,7 @@
   <p style="margin-top:20px"><button class="btn ghost sm" id="out" type="button">退出登录</button>　<a class="muted" href="../">← 回课程首页</a></p>
 </section>
 </main>
-<script src="config.js?v=1210a"></script><script src="xue.js?v=1210a"></script><script src="lessons.js?v=1211a"></script>
+<script src="config.js?v=1211a"></script><script src="xue.js?v=1211a"></script><script src="lessons.js?v=1211a"></script>
 <script>
 (function () {
   var $ = X.$, code0 = "", first = false;
@@ -67,10 +67,21 @@
         var p = (r.progress || {})[L.id] || {}, rv = (r.reviews || {})[L.id];
         var d = function (on, t, cls) { return '<span class="dot ' + (on ? (cls || "done") : "") + '">' + (on ? "✓ " : "") + t + "</span>"; };
         var rvTxt = rv ? (rv.status === "通过" ? '<span class="dot done">老师：通过</span>' : rv.status === "再读" ? '<span class="dot warn">老师：再读一次</span>' : '<span class="dot">录音已交，老师还没听</span>') : "";
-        if (L.final) {
+        if (L.game) {
+          return '<a class="card lesson" href="' + L.page + '" style="border:2px solid var(--zhu)"><h3>' + X.esc(L.title) + '</h3><div class="muted">' + X.esc(L.sub) + '</div><div class="dots">' + d(p.s1, p.s1 ? "最好 " + p.s1.best + "/" + p.s1.total + "（闯了 " + p.s1.times + " 次）" : "还没闯") + '</div></a>';
+        }
+        if (L.final && !L.photo) {
           var fin = '<h3>' + X.esc(L.title) + '</h3><div class="muted">' + X.esc(L.sub) + '</div><div class="dots">' + d(p.s1, "小测" + (p.s1 ? " " + p.s1.best + "/" + p.s1.total : "")) + d(p.s2, "照片" + (p.s2 ? " " + p.s2.n + " 张" : "")) + d(p.s3, "名句" + (p.s3 ? "：" + p.s3 : ""), p.s3 === "会背" ? "done" : "warn") +
             (rv ? (rv.status === "通过" ? '<span class="dot done">老师：改好了</span>' : rv.status === "再读" ? '<span class="dot warn">老师：请再改一改</span>' : '<span class="dot">照片已交，老师还没看</span>') : "") + '</div>';
           return '<a class="card lesson" href="' + L.page + '" style="border:2px solid var(--zhu)">' + fin + '</a>';
+        }
+        if (L.final) {
+          return '<a class="card lesson" href="' + L.page + '"><h3>' + X.esc(L.title) + '</h3><div class="muted">' + X.esc(L.sub) + '</div><div class="dots">' + d(p.s2, p.s2 ? "已交 " + p.s2.n + " 张" : "还没交") +
+            (rv ? (rv.status === "通过" ? '<span class="dot done">老师：改好了</span>' : rv.status === "再读" ? '<span class="dot warn">老师：请再改一改</span>' : '<span class="dot">老师还没看</span>') : "") + '</div></a>';
+        }
+        if (L.ready) {
+          var dts = (L.review ? "" : d(p.s1, "预习")) + d(p.s3, "复习" + (p.s3 ? " " + p.s3.best + "/" + p.s3.total : "")) + d(p.s4, "背诵" + (p.s4 ? "：" + p.s4 : ""), p.s4 === "会背" ? "done" : "warn");
+          return '<a class="card lesson" href="ke.html?l=' + L.id + '"><h3>' + X.esc(L.title) + '</h3><div class="muted">' + X.esc(L.sub) + (L.review ? " · 复习 5 分钟" : "") + '</div><div class="dots">' + dts + '</div></a>';
         }
         var inner = '<h3>' + X.esc(L.title) + '</h3><div class="muted">' + X.esc(L.sub) + '</div>' +
           (L.ready ? '<div class="dots">' + d(p.s1, "预习") + d(p.s2, "跟读录音") + d(p.s3, "字词检测" + (p.s3 ? " " + p.s3.best + "/" + p.s3.total : "")) + d(p.s4, "背诵" + (p.s4 ? "：" + p.s4 : ""), p.s4 === "会背" ? "done" : "warn") + rvTxt + '</div>'

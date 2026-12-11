@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>老师后台 · 回家学习</title>
-<link rel="stylesheet" href="xue.css?v=1210a">
+<link rel="stylesheet" href="xue.css?v=1211a">
 </head><body><main style="max-width:1200px">
 <header class="top"><span class="seal">弦<br>歌</span><h1>老师后台</h1><span class="who" id="mode"></span></header>
 
@@ -25,7 +25,7 @@
   </div>
   <div class="card">
     <h2 class="kai" style="margin-top:0">进度总表</h2>
-    <p class="muted">每格：预、录、测（分数）、背。期末总复习：测（分数）、照（张数）、名句。</p>
+    <p class="muted">每格：预、录、测（分数）、背。期末：闯（最好分数 × 次数）、照（张数）、复（复习小测）、背。</p>
     <div style="overflow-x:auto" id="matrix"></div>
   </div>
   <div class="card">
@@ -43,7 +43,7 @@
 </section>
 <div class="toast" hidden></div>
 </main>
-<script src="config.js?v=1210a"></script><script src="xue.js?v=1210a"></script><script src="lessons.js?v=1210a"></script>
+<script src="config.js?v=1211a"></script><script src="xue.js?v=1211a"></script><script src="lessons.js?v=1211a"></script>
 <script>
 (function () {
   var $ = X.$, tpw = null, D = null, setting = false;
@@ -124,7 +124,10 @@
         h += "<tr><td style='text-align:left'>" + X.esc(s.name) + "</td>" + ls.map(function (L) {
           var p = D.progress[String(s.code).toUpperCase() + "|" + L.id] || {};
           var c = function (on, t) { return '<span class="pill ' + (on ? "ok" : "") + '">' + t + "</span>"; };
+          if (L.game) return "<td>" + c(p.s1, p.s1 ? "闯 " + p.s1.best + "/" + p.s1.total + " ×" + p.s1.times : "闯") + "</td>";
+          if (L.final && L.photo) return "<td>" + c(p.s2, "照" + (p.s2 ? " " + p.s2.n : "")) + "</td>";
           if (L.final) return "<td>" + c(p.s1, "测" + (p.s1 ? " " + p.s1.best + "/" + p.s1.total : "")) + c(p.s2, "照" + (p.s2 ? " " + p.s2.n : "")) + c(p.s3 === "会背", "名句" + (p.s3 === "还不熟" ? "?" : "")) + "</td>";
+          if (L.review) return "<td>" + c(p.s3, "复" + (p.s3 ? " " + p.s3.best + "/" + p.s3.total : "")) + c(p.s4 === "会背", "背" + (p.s4 === "还不熟" ? "?" : "")) + "</td>";
           return "<td>" + c(p.s1, "预") + c(p.s2, "录") + c(p.s3, "测" + (p.s3 ? " " + p.s3.best + "/" + p.s3.total : "")) + c(p.s4 === "会背", "背" + (p.s4 === "还不熟" ? "?" : "")) + (L.lian ? "<br>" + [1, 2, 3].map(function (n) { var x = p["d" + n]; return '<span class="pill ' + (x && x.done ? "ok" : x && x.started && !x.t ? "new" : x && x.t ? "again" : "") + '">关' + n + (x && x.rec ? "·录" : "") + (x && x.timeout ? "·超时" : "") + "</span>"; }).join("") + (p.seeds != null ? ' <span class="muted">🌱' + p.seeds + "</span>" : "") : "") + "</td>";
         }).join("") + "</tr>";
       });

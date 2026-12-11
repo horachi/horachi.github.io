@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>期末复习闯关 · 回家学习</title>
+<link rel="stylesheet" href="xue.css?v=1211a">
+<style>
+.path{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.path span{flex:1;min-width:30px;height:10px;border-radius:6px;background:#e6d9be}
+.path span.done{background:var(--ok)}.path span.on{background:var(--zhu)}
+.lvhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lvhead .ic{font-size:40px}
+.lvhead h2{margin:0;font-family:"WenKai",serif;font-size:32px}
+.combo{margin-left:auto;color:var(--warn);font-weight:700}
+.qq{font-family:"WenKai","Kaiti SC",serif;font-size:30px;line-height:1.6;margin:14px 0}
+.qq b{color:var(--zhu);text-decoration:underline;text-underline-offset:6px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.ch{font:inherit;font-size:22px;text-align:left;padding:14px 16px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+.ch:hover:not(:disabled){border-color:var(--zhu)}
+.ch.right{background:#dcefe2;border-color:var(--ok)}.ch.wrong{background:#fbe1dc;border-color:var(--zhu)}
+.ch:disabled{cursor:default}
+.fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:19px;min-height:1em}
+.fb.ok{background:#e7f4ea;color:var(--ok)}.fb.no{background:#fdecea;color:#8a2a1c}
+.mt{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.mt .ch{font-size:20px}.mt .ch.sel{border-color:var(--blue);background:#e8eef8}.mt .ch.gone{opacity:.35}
+.seq{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-height:52px;padding:8px;border:2px dashed var(--line);border-radius:12px}
+.seq span{background:var(--blue);color:#fff;border-radius:10px;padding:8px 12px;font-size:18px}
+.big{font-family:"WenKai",serif;font-size:44px;color:var(--zhu);margin:4px 0}
+.stars{font-size:34px;letter-spacing:4px;color:#d9a21b}
+.sum td,.sum th{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:17px}
+.seal2{display:inline-block;border:3px solid var(--zhu);color:var(--zhu);font-family:"WenKai",serif;font-size:28px;padding:6px 14px;border-radius:8px;transform:rotate(-6deg)}
+</style>
+</head><body><main>
+<header class="top"><a class="btn ghost sm" href="index.html">← 我的课</a><h1>期末复习闯关</h1><span class="who" id="who"></span></header>
+<div class="path" id="path" aria-hidden="true"></div>
+<div id="stage"></div>
+<div class="toast" hidden></div>
+</main>
+<script src="config.js?v=1211a"></script><script src="xue.js?v=1211a"></script><script src="data/g4-game.js?v=1211a"></script>
+<script>
+(function () {
+  var $ = X.$, me = X.me(), G = window.XUE_GAME, P = {}, stage = $("#stage");
+  $("#who").textContent = me ? me.name : "没有登录（成绩不会保存）";
+  if (me) X.api("state", { code: me.code, pw: me.pw }).then(function (r) { if (r.ok) P = (r.progress || {})[G.id] || {}; });
+  var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  var md = function (t) { return X.esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); };
+  var beep = function (ok) { try { var c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = ok ? 880 : 220; g.gain.value = .06; o.start(); o.stop(c.currentTime + (ok ? .12 : .25)); } catch (e) {} };
+
+  // 把每一关拆成“一步一步”的题
+  var run, combo;
+  function steps(L) {
+    if (L.items) return L.items.map(function (it) { return { kind: "choice", it: it }; });
+    if (L.match) return [{ kind: "match", pairs: L.match }];
+    return L.orders.map(function (o) { return { kind: "order", it: o }; });
+  }
+  function worth(s) { return s.kind === "match" ? s.pairs.length : s.kind === "order" ? 2 : 1; }
+
+  function home() {
+    var lv = G.levels, tot = 0; lv.forEach(function (L) { steps(L).forEach(function (s) { tot += worth(s); }); });
+    drawPath(-1);
+    stage.innerHTML = '<div class="card"><h2 class="kai" style="margin-top:0">九关，大约 15–20 分钟</h2>' +
+      '<p>读音、字形、词语、名句、古诗文、故事顺序、写法、课文细节、生活中的语文。每答一题，马上告诉你对错和原因。答错的题，最后可以“错题再练”。</p>' +
+      '<p class="muted">一共 ' + tot + ' 分。≥90% 三颗星，≥70% 两颗星。可以做很多次，老师看你最好的一次。</p>' +
+      (P.s1 ? '<p class="muted">你上次最好：' + P.s1.best + " / " + P.s1.total + '</p>' : "") +
+      '<p><button class="btn" id="go" type="button">开始闯关 →</button></p></div>';
+    $("#go").onclick = function () { start(null); };
+  }
+  function drawPath(cur) { $("#path").innerHTML = G.levels.map(function (L, k) { return '<span class="' + (k < cur ? "done" : k === cur ? "on" : "") + '" title="' + X.esc(L.name) + '"></span>'; }).join(""); }
+
+  function start(onlyWrong) {
+    combo = 0;
+    run = { li: 0, si: 0, score: 0, total: 0, per: [], wrong: [], retry: !!onlyWrong };
+    run.plan = onlyWrong ? [{ name: "错题再练", icon: "🔁", tip: "上次做错的题，再来一次！", list: onlyWrong }] :
+      G.levels.map(function (L) { return { name: L.name, icon: L.icon, tip: L.tip, list: steps(L) }; });
+    run.plan.forEach(function (L) { run.per.push({ got: 0, of: 0 }); L.list.forEach(function (s) { run.per[run.per.length - 1].of += worth(s); run.total += worth(s); }); });
+    show();
+  }
+  function show() {
+    var L = run.plan[run.li]; if (!L) return finish();
+    var s = L.list[run.si]; if (!s) { run.li++; run.si = 0; return levelDone(); }
+    if (!run.retry) drawPath(run.li);
+    var head = '<div class="card"><div class="lvhead"><span class="ic">' + L.icon + '</span><h2>' + (run.retry ? "" : "第" + "一二三四五六七八九"[run.li] + "关 · ") + X.esc(L.name) + '</h2><span class="combo" id="combo">' + (combo >= 3 ? "连对 " + combo + " 题！🔥" : "") + '</span></div><p class="muted" style="margin:4px 0 0">' + X.esc(L.tip) + "　（" + (run.si + 1) + " / " + L.list.length + "）</p>";
+    if (s.kind === "choice") choice(head, s);
+    else if (s.kind === "match") match(head, s);
+    else order(head, s);
+  }
+  function after(ok, pts, s, msg) {
+    run.score += pts; run.per[run.li].got += pts;
+    if (pts < worth(s)) run.wrong.push(s);
+    combo = ok ? combo + 1 : 0; beep(ok);
+    var fb = $("#fb"); fb.className = "fb " + (ok ? "ok" : "no"); fb.innerHTML = msg;
+    var c = $("#combo"); if (c) c.textContent = combo >= 3 ? "连对 " + combo + " 题！🔥" : "";
+    $("#nx").hidden = false; $("#nx").focus();
+  }
+  var nextBtn = '<div class="fb" id="fb"></div><p><button class="btn" id="nx" type="button" hidden>下一题 →</button></p></div>';
+  function bindNext() { $("#nx").onclick = function () { run.si++; show(); }; }
+
+  function choice(head, s) {
+    var it = s.it, opts = shuffle(it.opts.map(function (o, k) { return { t: o, ok: k === 0 }; }));
+    stage.innerHTML = head + '<div class="qq">' + md(it.q) + '</div><div class="choices">' + opts.map(function (o, k) { return '<button class="ch" type="button" data-k="' + k + '">' + X.esc(o.t) + "</button>"; }).join("") + "</div>" + nextBtn;
+    bindNext();
+    stage.querySelectorAll(".ch").forEach(function (b) {
+      b.onclick = function () {
+        var o = opts[+b.dataset.k];
+        stage.querySelectorAll(".ch").forEach(function (x, k) { x.disabled = true; if (opts[k].ok) x.classList.add("right"); });
+        if (!o.ok) b.classList.add("wrong");
+        after(o.ok, o.ok ? 1 : 0, s, (o.ok ? "✓ 答对了！" : "✗ 正确答案是：" + X.esc(it.opts[0]) + "。") + (it.exp ? " " + X.esc(it.exp) : ""));
+      };
+    });
+  }
+  function match(head, s) {
+    var left = shuffle(s.pairs.map(function (p, k) { return { t: p[0], k: k }; })), right = shuffle(s.pairs.map(function (p, k) { return { t: p[1], k: k }; }));
+    var sel = null, got = 0, miss = 0, done = 0;
+    stage.innerHTML = head + '<div class="mt"><div class="choices" style="grid-template-columns:1fr">' + left.map(function (o) { return '<button class="ch L" type="button" data-k="' + o.k + '">' + X.esc(o.t) + "</button>"; }).join("") +
+      '</div><div class="choices" style="grid-template-columns:1fr">' + right.map(function (o) { return '<button class="ch R" type="button" data-k="' + o.k + '">' + X.esc(o.t) + "</button>"; }).join("") + "</div></div>" + nextBtn;
+    bindNext();
+    stage.querySelectorAll(".L").forEach(function (b) { b.onclick = function () { stage.querySelectorAll(".L").forEach(function (x) { x.classList.remove("sel"); }); b.classList.add("sel"); sel = b; }; });
+    stage.querySelectorAll(".R").forEach(function (b) {
+      b.onclick = function () {
+        if (!sel) { X.toast("先点左边的词"); return; }
+        if (sel.dataset.k === b.dataset.k) {
+          sel.classList.remove("sel"); sel.classList.add("right", "gone"); b.classList.add("right", "gone"); sel.disabled = b.disabled = true; sel = null; done++; beep(true);
+          if (done === s.pairs.length) { got = Math.max(0, s.pairs.length - miss); after(miss === 0, got, s, miss === 0 ? "✓ 全部连对！" : "连完了。错了 " + miss + " 次，得 " + got + " 分。这几个词再读一读：" + s.pairs.map(function (p) { return X.esc(p[0]) + "＝" + X.esc(p[1]); }).join("；")); }
+        } else { miss++; b.classList.add("wrong"); beep(false); setTimeout(function () { b.classList.remove("wrong"); }, 600); }
+      };
+    });
+  }
+  function order(head, s) {
+    var it = s.it, pool = shuffle(it.seq.map(function (t, k) { return { t: t, k: k }; })), picked = [];
+    stage.innerHTML = head + '<div class="qq">' + X.esc(it.q) + '：按顺序点</div><div class="seq" id="seq"></div><div class="choices" id="pool">' + pool.map(function (o) { return '<button class="ch" type="button" data-k="' + o.k + '">' + X.esc(o.t) + "</button>"; }).join("") + '</div><p><button class="btn soft sm" id="undo" type="button">撤回一步</button></p>' + nextBtn;
+    bindNext();
+    function redraw() { $("#seq").innerHTML = picked.map(function (k, n) { return "<span>" + (n + 1) + ". " + X.esc(it.seq[k]) + "</span>"; }).join(""); }
+    $("#undo").onclick = function () { var k = picked.pop(); if (k === undefined) return; var b = $("#pool").querySelector('[data-k="' + k + '"]'); b.disabled = false; b.classList.remove("gone"); redraw(); };
+    $("#pool").querySelectorAll(".ch").forEach(function (b) {
+      b.onclick = function () {
+        picked.push(+b.dataset.k); b.disabled = true; b.classList.add("gone"); redraw();
+        if (picked.length === it.seq.length) {
+          $("#undo").disabled = true;
+          var right = picked.filter(function (k, n) { return k === n; }).length, ok = right === it.seq.length, pts = ok ? 2 : right >= it.seq.length - 2 ? 1 : 0;
+          after(ok, pts, s, (ok ? "✓ 顺序全对！" : "还差一点。正确的顺序是：") + (ok ? "" : it.seq.map(function (t, n) { return (n + 1) + ". " + X.esc(t); }).join("　")));
+        }
+      };
+    });
+  }
+  function levelDone() {
+    var k = run.li - 1, p = run.per[k], L = run.plan[k];
+    if (run.li >= run.plan.length) return finish();
+    var st = p.got >= p.of ? "⭐⭐⭐" : p.got >= p.of * .6 ? "⭐⭐" : "⭐";
+    stage.innerHTML = '<div class="card" style="text-align:center"><div class="stars">' + st + '</div><p class="kai" style="font-size:26px;margin:6px 0">' + X.esc(L.name) + " 过关！得 " + p.got + " / " + p.of + '</p><p class="muted">下一关：' + X.esc(run.plan[run.li].icon + " " + run.plan[run.li].name) + '</p><p><button class="btn" id="go" type="button">继续 →</button></p></div>';
+    $("#go").onclick = show; $("#go").focus();
+  }
+  function finish() {
+    drawPath(G.levels.length);
+    var pct = run.score / run.total, st = pct >= .9 ? "⭐⭐⭐" : pct >= .7 ? "⭐⭐" : "⭐", title = pct >= .9 ? "复习小状元" : pct >= .7 ? "复习小能手" : "继续加油";
+    var rows = run.retry ? "" : '<table class="sum" style="margin:10px auto"><tr><th>关</th><th>得分</th></tr>' + run.plan.map(function (L, k) { return "<tr><td>" + L.icon + " " + X.esc(L.name) + "</td><td>" + run.per[k].got + " / " + run.per[k].of + "</td></tr>"; }).join("") + "</table>";
+    var tip = "";
+    if (!run.retry) { var weak = run.plan.map(function (L, k) { return [L.name, run.per[k].got / run.per[k].of]; }).filter(function (x) { return x[1] < .7; }).map(function (x) { return x[0]; }); if (weak.length) tip = '<p>周末可以多看看：<b>' + weak.map(X.esc).join("、") + "</b>。翻开课本和复习单，再读一读。</p>"; }
+    stage.innerHTML = '<div class="card" style="text-align:center"><span class="seal2">' + title + '</span><div class="big">' + run.score + " / " + run.total + '</div><div class="stars">' + st + "</div>" + rows + tip +
+      '<p>' + (run.wrong.length ? '<button class="btn" id="re" type="button">错题再练（' + run.wrong.length + ' 题）</button> ' : "") + '<button class="btn soft" id="again" type="button">从头再闯一次</button> <a class="btn ghost" href="index.html">回到我的课</a></p></div>';
+    if ($("#re")) $("#re").onclick = function () { start(run.wrong.slice()); };
+    $("#again").onclick = function () { start(null); };
+    if (me && !run.retry) {
+      var best = Math.max(run.score, (P.s1 && P.s1.best) || 0);
+      var data = { s1: { best: best, last: run.score, total: run.total, times: ((P.s1 && P.s1.times) || 0) + 1, levels: run.per.map(function (p) { return p.got + "/" + p.of; }) } };
+      P.s1 = data.s1; X.api("save", { code: me.code, pw: me.pw, lesson: G.id, data: data }).then(function (r) { if (!r.ok) X.toast("成绩没存上：" + X.errText(r.err)); });
+    }
+  }
+  home();
+})();
+</script>
+</body></html>

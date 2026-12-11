@@ -45,7 +45,7 @@ var G={G4:"四年级",G6:"六年级"},h="";
   ls.forEach(function(l){
     var b='';
     if(l.ketang)b+='<a class="go" href="'+l.ketang+'">课堂投屏</a>';
-    if(l.ready)b+='<a class="go" href="xue/'+(l.page?l.page:l.lian?'lian.html?l='+l.id:'ke.html?l='+l.id)+'">'+(l.final?'进入期末总复习':'回家学习'+(l.lian?'（每日关卡）':''))+'</a>';
+    if(l.ready)b+='<a class="go" href="xue/'+(l.page?l.page:l.lian?'lian.html?l='+l.id:'ke.html?l='+l.id)+'">'+(l.game?'进入期末复习闯关':l.final?'交复习单照片（自愿）':l.review?'回家复习（5 分钟）':'回家学习'+(l.lian?'（每日关卡）':''))+'</a>';
     if(l.reading)b+='<a class="go ext" target="_blank" rel="noopener" href="'+l.reading.url+'">名家诵读 ↗</a>';
     h+='<div class="card"><h3>'+l.title+'</h3><p>'+l.sub+'</p><div class="gos">'+b+'</div>'+(l.reading?'<p class="rdn">'+l.reading.title+'</p>':'')+'</div>';
   });
