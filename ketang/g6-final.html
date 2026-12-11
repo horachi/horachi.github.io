@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六年级期末总复习 · 课堂互动</title>
+<meta name="claude:search" content="A projector-friendly classroom quiz for a sixth-grade Chinese class reviewing vocabulary, pronunciation, poems and a classical text before the final exam. The teacher steps through rounds of questions, students answer aloud, and a click reveals the answer. Looks like a chalkboard with large cream lettering and a two-player scoreboard. Also known as a review game or quiz show.">
+<style>
+/* VOICE: calm, game-like classroom review, readable from the back row
+   IDEA: a chalkboard with a seal-stamped answer card
+   PICTURE: one huge question card per screen, options as big tiles
+   COLOUR and TYPE: chalkboard green, chalk cream, vermilion seal; Noto Serif SC titles, Noto Sans SC body
+   LAYOUT: top bar (round, progress, score), card centre, controls bottom */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;700&family=Noto+Sans:wght@400;700&display=swap');
+:root{color-scheme:dark;--bg:#1d332d;--bg2:#24403a;--ink:#f4ecd8;--dim:#b9c4b5;--seal:#d9442b;--ok:#7fd18b;--line:#3c5a52}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 30%,var(--bg2),var(--bg) 70%);color:var(--ink);font:20px/1.5 'Noto Sans','Noto Sans SC',system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--seal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{display:flex;align-items:center;gap:16px;padding:12px max(3vw,14px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.round{font-family:'Noto Serif SC',serif;font-weight:900;font-size:22px}
+.prog{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:120px}
+.prog i{display:block;height:100%;background:var(--seal);transition:width .3s}
+.count{color:var(--dim);font-size:16px;white-space:nowrap}
+.score{display:flex;gap:10px}
+.pl{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 12px}
+.pl b{font-size:18px}.pl span{font-size:24px;font-weight:700;min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums}
+.pl button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:transparent;font-size:18px}
+</style>
+<div class="top">
+  <div class="round" id="round">准备开始</div>
+  <div class="prog"><i id="bar" style="width:0"></i></div>
+  <div class="count" id="count"></div>
+  <div class="score">
+    <div class="pl"><b>Levi</b><button data-p="0" data-d="-1" aria-label="Levi 减一分">−</button><span id="s0">0</span><button data-p="0" data-d="1" aria-label="Levi 加一分">＋</button></div>
+    <div class="pl"><b>Jeremy</b><button data-p="1" data-d="-1" aria-label="Jeremy 减一分">−</button><span id="s1">0</span><button data-p="1" data-d="1" aria-label="Jeremy 加一分">＋</button></div>
+  </div>
+</div>
+
+<style>
+.stage{flex:1;display:flex;align-items:center;justify-content:center;padding:clamp(14px,3vw,40px)}
+.card{width:min(1180px,100%);position:relative}
+.kind{display:inline-block;color:var(--dim);font-size:18px;margin-bottom:10px;border:1px solid var(--line);border-radius:999px;padding:2px 14px}
+.q{font-family:'Noto Serif SC',serif;font-weight:900;font-size:clamp(30px,4.4vw,56px);line-height:1.3;text-wrap:balance;margin:0 0 24px}
+.q em{font-style:normal;color:#ffd36b;border-bottom:4px solid #ffd36b}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.opts.one{grid-template-columns:minmax(0,1fr)}
+.opt{display:flex;gap:14px;align-items:flex-start;text-align:start;padding:16px 20px;border-radius:14px;border:2px solid var(--line);background:rgba(0,0,0,.18);font-size:clamp(22px,2.4vw,32px);line-height:1.35;min-height:44px;transition:border-color .2s,background .2s}
+.opt .k{flex:none;width:1.6em;height:1.6em;border-radius:50%;display:grid;place-items:center;border:2px solid var(--dim);font-size:.75em;font-weight:700}
+.opt.sel{border-color:#ffd36b;background:rgba(255,211,107,.12)}
+.opt.right{border-color:var(--ok);background:rgba(127,209,139,.18)}
+.opt.wrong{opacity:.45}
+.ans{margin-top:22px;padding:18px 22px;border-radius:14px;background:var(--ink);color:#1d332d;font-size:clamp(24px,2.8vw,38px);font-weight:700;display:none;position:relative}
+.ans small{display:block;font-weight:400;font-size:.62em;color:#40564f;margin-top:4px}
+.ans.show{display:block;animation:pop .25s ease-out}
+.ans::after{content:'对';position:absolute;right:18px;top:-18px;width:52px;height:52px;border-radius:8px;background:var(--seal);color:#fff;font-family:'Noto Serif SC',serif;font-size:30px;display:grid;place-items:center;transform:rotate(8deg)}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.cover{text-align:center}
+.cover h1{font-family:'Noto Serif SC',serif;font-size:clamp(40px,6vw,80px);margin:0 0 10px;line-height:1.1}
+.cover p{color:var(--dim);font-size:clamp(20px,2.2vw,28px);margin:6px 0}
+.seal{display:inline-grid;place-items:center;width:88px;height:88px;border-radius:12px;background:var(--seal);color:#fff;font-family:'Noto Serif SC',serif;font-weight:900;font-size:40px;transform:rotate(-6deg);margin-bottom:18px}
+@media(max-width:700px){.opts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="stage"><div class="card" id="card"></div></div>
+
+<style>
+.bot{display:flex;justify-content:center;gap:12px;padding:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.bot button{min-width:120px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.2);font-size:20px;padding:0 18px}
+.bot .go{background:var(--seal);border-color:var(--seal);color:#fff;font-weight:700}
+.hint{color:var(--dim);font-size:14px;text-align:center;padding-bottom:8px}
+</style>
+<div class="bot"><button id="prev">← 上一题</button><button id="reveal" class="go">揭晓答案</button><button id="next">下一题 →</button></div>
+<div class="hint"><a href="../index.html" style="color:inherit">← 回首页</a> · 键盘：空格 揭晓 · ←/→ 翻页 · 1–4 选选项</div>
+
+<script src="../xue/data/g6-final.js?v=1211a"></script>
+<script>
+{
+const D=window.XUE_DATA, NAME={"字音":["读准字音","选出正确的读音"],"字形":["火眼金睛","哪个词语写对了？"],"词义":["词语意思","选出最恰当的意思"],"名句":["名句填空","先说出括号里的字，再背整句"],"常识":["文学常识","选一选"],"理解":["读懂诗句","想一想再选"],"学弈":["学弈","课上简单学过，想一想"],"地球家庭":["地球家庭","第六单元回顾"]};
+const R=[];D.quiz.forEach(q=>{let g=R.find(x=>x.sec===q.sec);if(!g){const n=NAME[q.sec]||[q.sec,""];g={sec:q.sec,r:"第"+"一二三四五六七八九十"[R.length]+"关 · "+n[0],k:n[1],items:[]};R.push(g)}
+  const t=q.q.replace(/^填空：/,"");g.items.push(q.fill?[t,null,[].concat(q.fill)[0],q.exp||""]:[t,q.opts,q.ans,q.exp||""])});
+const L=[];R.forEach(g=>{L.push({cover:g});g.items.forEach(it=>L.push({g,it}))});
+const N=L.filter(x=>!x.cover).length;
+const $=id=>document.getElementById(id);
+let i=-1,shown=false,sel=-1,sc=[0,0];
+try{const s=JSON.parse(localStorage.getItem('g6final'));if(s){sc=s.sc||sc}}catch(e){}
+const save=()=>{try{localStorage.setItem('g6final',JSON.stringify({sc}))}catch(e){}};
+const paintScore=()=>{$('s0').textContent=sc[0];$('s1').textContent=sc[1]};
+function render(){
+  const c=$('card');shown=false;sel=-1;
+  if(i<0){c.innerHTML='<div class="cover"><div class="seal">检</div><h1>期末总复习 · 课堂互动</h1><p>'+R.length+' 关 · '+N+' 题 · 约 20 分钟</p><p>先想，再说，最后揭晓</p></div>';$('round').textContent='准备开始';$('count').textContent='';$('bar').style.width='0';return}
+  const x=L[i];
+  if(x.cover){c.innerHTML='<div class="cover"><div class="seal">'+(R.indexOf(x.cover)+1)+'</div><h1>'+x.cover.r+'</h1><p>'+x.cover.k+'</p></div>';$('round').textContent=x.cover.r}
+  else{
+    const [q,opts,ans,note]=x.it;
+    let h='<span class="kind">'+x.g.k+'</span><h2 class="q">'+q+'</h2>';
+    if(opts){h+='<div class="opts'+((opts.length===3||opts.some(o=>o.length>12))?' one':'')+'">'+opts.map((o,j)=>'<button class="opt" data-j="'+j+'"><span class="k">'+'ABCD'[j]+'</span><span>'+o+'</span></button>').join('')+'</div>';
+      h+='<div class="ans" id="ans">'+'ABCD'[ans]+'. '+opts[ans]+(note?'<small>'+note+'</small>':'')+'</div>'}
+    else h+='<div class="ans" id="ans">'+ans+(note?'<small>'+note+'</small>':'')+'</div>';
+    c.innerHTML=h;$('round').textContent=x.g.r;
+  }
+  const done=L.slice(0,i+1).filter(x=>!x.cover).length;
+  $('count').textContent=done+' / '+N;$('bar').style.width=(done/N*100)+'%';
+  $('reveal').disabled=!!(L[i]&&L[i].cover);
+}
+function reveal(){
+  const x=L[i];if(!x||x.cover||shown)return;shown=true;
+  $('ans').classList.add('show');
+  const [,opts,ans]=x.it;
+  if(opts)document.querySelectorAll('.opt').forEach(b=>{const j=+b.dataset.j;b.classList.add(j===ans?'right':'wrong')});
+}
+function pick(j){if(shown)return;document.querySelectorAll('.opt').forEach(b=>b.classList.toggle('sel',+b.dataset.j===j));sel=j}
+function go(d){i=Math.max(-1,Math.min(L.length-1,i+d));render()}
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('reveal').onclick=reveal;
+$('card').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b)pick(+b.dataset.j)});
+document.querySelectorAll('.pl button').forEach(b=>b.onclick=()=>{sc[+b.dataset.p]=Math.max(0,sc[+b.dataset.p]+(+b.dataset.d));paintScore();save()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);
+  else if(e.key===' '){e.preventDefault();reveal()}
+  else if(/^[1-4]$/.test(e.key))pick(+e.key-1)});
+paintScore();render();
+}
+</script>
+</body></html>

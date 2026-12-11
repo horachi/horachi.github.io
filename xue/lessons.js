@@ -7,6 +7,7 @@ window.XUE_LESSONS = [
   { id: "kq-3", klass: "G4", title: "孔雀东南飞 · 第3课", sub: "回家与逼婚", ready: true, ketang: "ketang/kq-3.html", reading:{title:"《孔雀东南飞》诵读（中华经典资源库）",url:"https://www.bilibili.com/video/BV1qJ411D7hm/"} },
   { id: "kq-4", klass: "G4", title: "孔雀东南飞 · 第4课", sub: "迎亲与路上相会", ready: true, ketang: "ketang/kq-4.html", reading:{title:"《孔雀东南飞》诵读（中华经典资源库）",url:"https://www.bilibili.com/video/BV1qJ411D7hm/"} },
   { id: "kq-5", klass: "G4", title: "孔雀东南飞 · 第5课", sub: "合葬与回到开头", ready: true, ketang: "ketang/kq-5.html", reading:{title:"《孔雀东南飞》诵读（中华经典资源库）",url:"https://www.bilibili.com/video/BV1qJ411D7hm/"} },
+  { id: "g6-final", klass: "G6", title: "★ 期末总复习", sub: "线上小测 · 交复习单照片 · 名句过关", ready: true, final: true, page: "final.html?l=g6-final", ketang: "ketang/g6-final.html" },
   { id: "lb-1", klass: "G6", title: "李白① · 行路难", sub: "长风破浪会有时", ready: true, ketang: "ketang/g6-libai-1.html" },
   { id: "lb-3", klass: "G6", title: "李白③ · 将进酒", sub: "天生我材必有用", ready: true, ketang: "ketang/g6-libai-3.html" },
   { id: "xy-1", klass: "G6", title: "20 · 学弈", sub: "第八单元 专注 · 《孟子》", ready: false, ketang: "ketang/g6-xueyi-1.html" }
