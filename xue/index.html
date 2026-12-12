@@ -27,7 +27,7 @@
   <p style="margin-top:20px"><button class="btn ghost sm" id="out" type="button">退出登录</button>　<a class="muted" href="../">← 回课程首页</a></p>
 </section>
 </main>
-<script src="config.js?v=1211a"></script><script src="xue.js?v=1211a"></script><script src="lessons.js?v=1211a"></script>
+<script src="config.js?v=1211a"></script><script src="xue.js?v=1211a"></script><script src="lessons.js?v=1212a"></script>
 <script>
 (function () {
   var $ = X.$, code0 = "", first = false;
@@ -63,7 +63,7 @@
     X.api("state", { code: m.code, pw: m.pw }).then(function (r) {
       if (!r.ok) { if (r.err === "badpw" || r.err === "nopw" || r.err === "nocode") { X.logout(); return; } $("#list").textContent = X.errText(r.err); return; }
       var klass = String(r.klass || m.klass || "").toUpperCase();
-      $("#list").innerHTML = XUE_LESSONS.filter(function (L) { return L.klass === klass; }).map(function (L) {
+      $("#list").innerHTML = XUE_LESSONS.filter(function (L) { return L.klass === klass || /[?&]all=1/.test(location.search) || ["G4", "G6"].indexOf(klass) < 0; }).map(function (L) {
         var p = (r.progress || {})[L.id] || {}, rv = (r.reviews || {})[L.id];
         var d = function (on, t, cls) { return '<span class="dot ' + (on ? (cls || "done") : "") + '">' + (on ? "✓ " : "") + t + "</span>"; };
         var rvTxt = rv ? (rv.status === "通过" ? '<span class="dot done">老师：通过</span>' : rv.status === "再读" ? '<span class="dot warn">老师：再读一次</span>' : '<span class="dot">录音已交，老师还没听</span>') : "";

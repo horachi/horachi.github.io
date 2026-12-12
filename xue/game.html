@@ -1,94 +1,202 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>期末复习闯关 · 回家学习</title>
-<link rel="stylesheet" href="xue.css?v=1211a">
+<link rel="stylesheet" href="xue.css?v=1212a">
 <style>
-.path{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
-.path span{flex:1;min-width:30px;height:10px;border-radius:6px;background:#e6d9be}
+.path{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 4px}
+.path span{flex:1;min-width:16px;height:10px;border-radius:6px;background:#e6d9be}
 .path span.done{background:var(--ok)}.path span.on{background:var(--zhu)}
 .lvhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.lvhead .ic{font-size:40px}
-.lvhead h2{margin:0;font-family:"WenKai",serif;font-size:32px}
+.lvhead .ic{font-size:36px}
+.lvhead h2{margin:0;font-family:"WenKai",serif;font-size:30px}
 .combo{margin-left:auto;color:var(--warn);font-weight:700}
+.redo{display:inline-block;background:#fbe8d0;color:var(--warn);border-radius:20px;padding:1px 10px;font-size:14px;margin-left:6px}
 .qq{font-family:"WenKai","Kaiti SC",serif;font-size:30px;line-height:1.6;margin:14px 0}
 .qq b{color:var(--zhu);text-decoration:underline;text-underline-offset:6px}
 .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
-.ch{font:inherit;font-size:22px;text-align:left;padding:14px 16px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+.ch{font:inherit;font-size:22px;text-align:left;padding:14px 16px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer;color:var(--ink);touch-action:manipulation}
 .ch:hover:not(:disabled){border-color:var(--zhu)}
 .ch.right{background:#dcefe2;border-color:var(--ok)}.ch.wrong{background:#fbe1dc;border-color:var(--zhu)}
 .ch:disabled{cursor:default}
+.fill{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.fill input{max-width:320px;font-size:24px}
 .fb{margin-top:12px;padding:12px 14px;border-radius:12px;font-size:19px;min-height:1em}
+.fb:empty{padding:0}
 .fb.ok{background:#e7f4ea;color:var(--ok)}.fb.no{background:#fdecea;color:#8a2a1c}
 .mt{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
 .mt .ch{font-size:20px}.mt .ch.sel{border-color:var(--blue);background:#e8eef8}.mt .ch.gone{opacity:.35}
 .seq{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-height:52px;padding:8px;border:2px dashed var(--line);border-radius:12px}
 .seq span{background:var(--blue);color:#fff;border-radius:10px;padding:8px 12px;font-size:18px}
+.psg{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:10px;max-height:46vh;overflow:auto}
+.psg h4{margin:0 0 4px;font-family:"WenKai",serif;font-size:24px;text-align:center}
+.psg .src{text-align:center;color:var(--soft);font-size:15px;margin-bottom:6px}
+.psg p{font-family:"WenKai","Kaiti SC",serif;font-size:22px;line-height:1.8;margin:4px 0;text-indent:2em}
+.psg.poemp p{text-indent:0;text-align:center}
 .big{font-family:"WenKai",serif;font-size:44px;color:var(--zhu);margin:4px 0}
 .stars{font-size:34px;letter-spacing:4px;color:#d9a21b}
 .sum td,.sum th{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:17px}
 .seal2{display:inline-block;border:3px solid var(--zhu);color:var(--zhu);font-family:"WenKai",serif;font-size:28px;padding:6px 14px;border-radius:8px;transform:rotate(-6deg)}
+.must h3{font-family:"WenKai",serif;font-size:24px;margin:14px 0 4px}
+.must .ln{display:flex;align-items:center;gap:10px;font-family:"WenKai",serif;font-size:24px;padding:3px 6px;border-radius:8px}
+.must .ln.on{background:#f6e3c4}
+.must .tag{display:inline-block;background:var(--zhu);color:#fff;border-radius:6px;font-size:14px;padding:0 7px;margin-left:6px;vertical-align:middle;font-family:"Noto Sans SC",sans-serif}
+.chars{display:flex;flex-wrap:wrap;gap:6px}
+.chars span{border:1px solid var(--line);background:#fff;border-radius:8px;padding:2px 8px;font-family:"WenKai",serif;font-size:24px}
+.phone{display:none;background:#fbe8d0;color:var(--warn);border-radius:10px;padding:8px 12px;font-size:16px;margin:8px 0}
+@media (max-width:600px){
+  main{padding:12px 10px 60px}
+  .phone{display:block}
+  .lvhead .ic{font-size:28px}.lvhead h2{font-size:23px}
+  .qq{font-size:23px;margin:10px 0}
+  .ch,.mt .ch{font-size:18px;padding:11px 12px}
+  .mt{grid-template-columns:1fr 1.25fr;gap:6px}
+  .psg{max-height:38vh;padding:10px 12px}.psg p{font-size:19px}
+  .fill input{font-size:20px}
+  .must .ln{font-size:20px}
+  .big{font-size:36px}
+}
 </style>
 </head><body><main>
-<header class="top"><a class="btn ghost sm" href="index.html">← 我的课</a><h1>期末复习闯关</h1><span class="who" id="who"></span></header>
+<header class="top"><a class="btn ghost sm" href="index.html">← 我的课</a><h1 id="ttl">期末复习闯关</h1><span class="who" id="who"></span></header>
 <div class="path" id="path" aria-hidden="true"></div>
 <div id="stage"></div>
 <div class="toast" hidden></div>
 </main>
-<script src="config.js?v=1211a"></script><script src="xue.js?v=1211a"></script><script src="data/g4-game.js?v=1211a"></script>
+<script src="config.js?v=1212a"></script><script src="xue.js?v=1212a"></script>
+<script>(function(){var m=/[?&]l=([\w-]+)/.exec(location.search);document.write('<script src="data/'+(m?m[1]:"g4-game")+'.js?v=1212b"><\/script>');})();</script>
 <script>
 (function () {
   var $ = X.$, me = X.me(), G = window.XUE_GAME, P = {}, stage = $("#stage");
+  document.title = G.title + " · 回家学习"; $("#ttl").textContent = G.title;
   $("#who").textContent = me ? me.name : "没有登录（成绩不会保存）";
-  if (me) X.api("state", { code: me.code, pw: me.pw }).then(function (r) { if (r.ok) P = (r.progress || {})[G.id] || {}; });
   var shuffle = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
   var md = function (t) { return X.esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); };
+  var norm = function (s) { return String(s).replace(/[\s，。；：！？、,.;:!?（）()“”"'‘’《》]/g, ""); };
   var beep = function (ok) { try { var c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = ok ? 880 : 220; g.gain.value = .06; o.start(); o.stop(c.currentTime + (ok ? .12 : .25)); } catch (e) {} };
+  var hash = function (s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 
-  // 把每一关拆成“一步一步”的题
-  var run, combo;
-  function steps(L) {
-    if (L.items) return L.items.map(function (it) { return { kind: "choice", it: it }; });
-    if (L.match) return [{ kind: "match", pairs: L.match }];
-    return L.orders.map(function (o) { return { kind: "order", it: o }; });
+  // ---------- 错题本与做题记录（本机 + 后台都存一份） ----------
+  var KEY = "mem_" + G.id + "_" + (me ? me.code : "guest");
+  var M = X.store.get(KEY, { wb: {}, seen: {} });
+  var saveM = function () { X.store.set(KEY, M); };
+  function mark(id, ok) {
+    M.seen[id] = (M.seen[id] || 0) + 1;
+    if (!ok) M.wb[id] = { n: ((M.wb[id] && M.wb[id].n) || 0) + 1, ok: 0 };
+    else if (M.wb[id]) { M.wb[id].ok++; if (M.wb[id].ok >= 2) delete M.wb[id]; }
+    saveM();
+  }
+  var wbCount = function () { return Object.keys(M.wb).length; };
+
+  // ---------- 题库 ----------
+  var kindOf = function (it) { return it.a ? "fill" : "choice"; };
+  function bankOf(L) {
+    if (L.items) return L.items.map(function (it) { return { kind: kindOf(it), it: it, id: hash(L.name + "|" + it.q), imp: it.imp || 1 }; });
+    if (L.orders) return L.orders.map(function (o) { return { kind: "order", it: o, id: hash(L.name + "|" + o.q), imp: o.imp || 1 }; });
+    return [];
+  }
+  var weight = function (s) { return (M.wb[s.id] ? 1000 : 0) + s.imp * 4 - (M.seen[s.id] || 0) * 2 + Math.random() * 8; };
+  var top = function (arr, n) { return arr.slice().sort(function (a, b) { return b._w - a._w; }).slice(0, n); };
+  function roundSteps(L) {
+    if (L.match) {
+      var pairs = L.match.map(function (p) { return { p: p, id: hash(L.name + "|" + p[0]), imp: p[2] || 1 }; });
+      pairs.forEach(function (x) { x._w = weight(x); });
+      return [{ kind: "match", pairs: top(pairs, L.pick || 5) }];
+    }
+    if (L.passages) {
+      var ps = L.passages.map(function (ps) {
+        var its = ps.items.map(function (it) { return { kind: kindOf(it), it: it, id: hash(ps.title + "|" + it.q), imp: it.imp || 1, psg: ps }; });
+        var w = Math.random() * 8 - its.reduce(function (a, s) { return a + (M.seen[s.id] || 0); }, 0) + its.reduce(function (a, s) { return a + (M.wb[s.id] ? 1000 : 0); }, 0);
+        return { its: its, _w: w };
+      });
+      return top(ps, 1)[0].its;
+    }
+    var b = bankOf(L); b.forEach(function (s) { s._w = weight(s); });
+    return shuffle(top(b, L.pick || b.length));
   }
   function worth(s) { return s.kind === "match" ? s.pairs.length : s.kind === "order" ? 2 : 1; }
 
+  // ---------- 首页 ----------
+  var AU = new Audio(), curLn = null;
   function home() {
-    var lv = G.levels, tot = 0; lv.forEach(function (L) { steps(L).forEach(function (s) { tot += worth(s); }); });
     drawPath(-1);
-    stage.innerHTML = '<div class="card"><h2 class="kai" style="margin-top:0">九关，大约 15–20 分钟</h2>' +
-      '<p>读音、字形、词语、名句、古诗文、故事顺序、写法、课文细节、生活中的语文。每答一题，马上告诉你对错和原因。答错的题，最后可以“错题再练”。</p>' +
-      '<p class="muted">一共 ' + tot + ' 分。≥90% 三颗星，≥70% 两颗星。可以做很多次，老师看你最好的一次。</p>' +
-      (P.s1 ? '<p class="muted">你上次最好：' + P.s1.best + " / " + P.s1.total + '</p>' : "") +
-      '<p><button class="btn" id="go" type="button">开始闯关 →</button></p></div>';
+    var n = wbCount();
+    var h = '<div class="card"><h2 class="kai" style="margin-top:0">' + X.esc(G.intro || "每天一轮，大约 20–30 分钟") + '</h2>' +
+      '<p>' + X.esc(G.desc || "每次的题都会换一些：重要的题常常出现，新的题也会加进来。答错的题会记进“错题本”，下次一定再出现，连续答对两次才会消失。") + '</p>' +
+      '<p class="phone">用手机也能做，但最好用电脑：字更大，打字也方便。</p>' +
+      '<p class="muted">' + (P.s1 ? "你闯了 " + P.s1.times + " 次，最好一次 " + P.s1.best + " / " + P.s1.total + "。" : "还没闯过。") + (n ? "　错题本里还有 <b style='color:var(--zhu)'>" + n + "</b> 题。" : "") + '</p>' +
+      '<p><button class="btn" id="go" type="button">开始今天的复习 →</button>' + (n ? ' <button class="btn soft" id="wbGo" type="button">只做错题本（' + n + '）</button>' : "") + '</p></div>';
+    if (G.must) h += mustHtml();
+    stage.innerHTML = h;
     $("#go").onclick = function () { start(null); };
+    if ($("#wbGo")) $("#wbGo").onclick = function () { start("wb"); };
+    bindMust();
   }
-  function drawPath(cur) { $("#path").innerHTML = G.levels.map(function (L, k) { return '<span class="' + (k < cur ? "done" : k === cur ? "on" : "") + '" title="' + X.esc(L.name) + '"></span>'; }).join(""); }
+  function mustHtml() {
+    var m = G.must, h = '<div class="card must"><h2 class="kai" style="margin:0">' + X.esc(m.title) + '</h2><p class="muted" style="margin:4px 0">' + X.esc(m.tip) + '</p>' +
+      '<p><button class="btn soft sm" id="cover" type="button">遮住后半句，自己背</button></p>';
+    (m.groups || []).forEach(function (g, gi) {
+      h += "<h3>" + X.esc(g.name) + (g.tag ? '<span class="tag">' + X.esc(g.tag) + "</span>" : "") + "</h3>";
+      g.lines.forEach(function (ln, li) {
+        var t = typeof ln === "string" ? ln : ln[0], au = typeof ln === "string" ? "" : ln[1], k = t.indexOf("，");
+        h += '<div class="ln" data-au="' + X.esc(au || "") + '">' + (au ? '<button class="play" type="button" aria-label="听这一句">▶</button>' : '<span style="width:40px;flex:none"></span>') +
+          '<span>' + (k > 0 ? X.esc(t.slice(0, k + 1)) + '<span class="back">' + X.esc(t.slice(k + 1)) + '</span><span class="dots2" hidden>……</span>' : X.esc(t)) + "</span></div>";
+      });
+    });
+    (m.words || []).forEach(function (w) { h += "<h3>" + X.esc(w.name) + '<span class="tag">要会写</span></h3><div class="chars">' + w.list.map(function (c) { return "<span>" + X.esc(c) + "</span>"; }).join("") + "</div>"; });
+    return h + "</div>";
+  }
+  function bindMust() {
+    var on = false, c = $("#cover"); if (!c) return;
+    c.onclick = function () { on = !on; stage.querySelectorAll(".must .back").forEach(function (x) { x.hidden = on; }); stage.querySelectorAll(".must .dots2").forEach(function (x) { x.hidden = !on; }); c.textContent = on ? "显示全句" : "遮住后半句，自己背"; };
+    stage.querySelectorAll(".must .ln").forEach(function (ln) {
+      var b = ln.querySelector(".play"); if (!b) return;
+      b.onclick = function () { if (curLn) curLn.classList.remove("on"); curLn = ln; ln.classList.add("on"); AU.src = "audio/" + ln.dataset.au; AU.play().catch(function () {}); AU.onended = function () { ln.classList.remove("on"); }; };
+    });
+  }
+  function drawPath(cur) { $("#path").innerHTML = (run && !run.retry ? run.plan : G.levels).map(function (L, k) { return '<span class="' + (k < cur ? "done" : k === cur ? "on" : "") + '" title="' + X.esc(L.name) + '"></span>'; }).join(""); }
 
-  function start(onlyWrong) {
-    combo = 0;
-    run = { li: 0, si: 0, score: 0, total: 0, per: [], wrong: [], retry: !!onlyWrong };
-    run.plan = onlyWrong ? [{ name: "错题再练", icon: "🔁", tip: "上次做错的题，再来一次！", list: onlyWrong }] :
-      G.levels.map(function (L) { return { name: L.name, icon: L.icon, tip: L.tip, list: steps(L) }; });
-    run.plan.forEach(function (L) { run.per.push({ got: 0, of: 0 }); L.list.forEach(function (s) { run.per[run.per.length - 1].of += worth(s); run.total += worth(s); }); });
+  // ---------- 一轮 ----------
+  var run = null, combo;
+  function start(only) {
+    combo = 0; AU.pause();
+    run = { li: 0, si: 0, score: 0, total: 0, per: [], wrong: [], retry: !!only };
+    if (only === "wb") {
+      var all = [];
+      G.levels.forEach(function (L) {
+        if (L.match) { var ps = L.match.map(function (p) { return { p: p, id: hash(L.name + "|" + p[0]) }; }).filter(function (x) { return M.wb[x.id]; }); if (ps.length) all.push({ kind: "match", pairs: ps }); return; }
+        if (L.passages) { L.passages.forEach(function (ps) { ps.items.forEach(function (it) { var id = hash(ps.title + "|" + it.q); if (M.wb[id]) all.push({ kind: kindOf(it), it: it, id: id, psg: ps }); }); }); return; }
+        bankOf(L).forEach(function (s) { if (M.wb[s.id]) all.push(s); });
+      });
+      run.plan = [{ name: "错题本", icon: "🔁", tip: "以前做错的题。连续答对两次，就从错题本里消失。", list: all }];
+    } else if (only) run.plan = [{ name: "错题再练", icon: "🔁", tip: "刚才做错的题，再来一次！", list: only }];
+    else run.plan = G.levels.map(function (L) { return { name: L.name, icon: L.icon, tip: L.tip, list: roundSteps(L) }; }).filter(function (L) { return L.list.length; });
+    run.plan.forEach(function (L) { var o = { got: 0, of: 0 }; L.list.forEach(function (s) { o.of += worth(s); }); run.total += o.of; run.per.push(o); });
+    if (!run.total) { X.toast("错题本是空的，真棒！"); run = null; return home(); }
     show();
   }
   function show() {
     var L = run.plan[run.li]; if (!L) return finish();
     var s = L.list[run.si]; if (!s) { run.li++; run.si = 0; return levelDone(); }
-    if (!run.retry) drawPath(run.li);
-    var head = '<div class="card"><div class="lvhead"><span class="ic">' + L.icon + '</span><h2>' + (run.retry ? "" : "第" + "一二三四五六七八九"[run.li] + "关 · ") + X.esc(L.name) + '</h2><span class="combo" id="combo">' + (combo >= 3 ? "连对 " + combo + " 题！🔥" : "") + '</span></div><p class="muted" style="margin:4px 0 0">' + X.esc(L.tip) + "　（" + (run.si + 1) + " / " + L.list.length + "）</p>";
+    if (!run.retry) drawPath(run.li); else $("#path").innerHTML = "";
+    var again = s.id && M.wb[s.id] ? '<span class="redo">错题本</span>' : "";
+    var head = '<div class="card"><div class="lvhead"><span class="ic">' + L.icon + '</span><h2>' + (run.retry ? "" : "第" + (run.li + 1) + "关 · ") + X.esc(L.name) + '</h2><span class="combo" id="combo">' + (combo >= 3 ? "连对 " + combo + " 题！🔥" : "") + '</span></div><p class="muted" style="margin:4px 0 0">' + X.esc(L.tip) + "　（" + (run.si + 1) + " / " + L.list.length + "）" + again + "</p>" + (s.psg ? psgHtml(s.psg) : "");
     if (s.kind === "choice") choice(head, s);
+    else if (s.kind === "fill") fill(head, s);
     else if (s.kind === "match") match(head, s);
     else order(head, s);
+    window.scrollTo(0, 0);
+  }
+  function psgHtml(p) {
+    return '<div class="psg' + (p.poem ? " poemp" : "") + '"><h4>' + X.esc(p.title) + '</h4><div class="src">' + X.esc(p.src || "") + "</div>" + p.text.map(function (t) { return "<p>" + md(t) + "</p>"; }).join("") + "</div>";
   }
   function after(ok, pts, s, msg) {
     run.score += pts; run.per[run.li].got += pts;
     if (pts < worth(s)) run.wrong.push(s);
+    if (s.id) mark(s.id, ok);
     combo = ok ? combo + 1 : 0; beep(ok);
     var fb = $("#fb"); fb.className = "fb " + (ok ? "ok" : "no"); fb.innerHTML = msg;
     var c = $("#combo"); if (c) c.textContent = combo >= 3 ? "连对 " + combo + " 题！🔥" : "";
-    $("#nx").hidden = false; $("#nx").focus();
+    $("#nx").hidden = false; $("#nx").focus({ preventScroll: true });
   }
   var nextBtn = '<div class="fb" id="fb"></div><p><button class="btn" id="nx" type="button" hidden>下一题 →</button></p></div>';
   function bindNext() { $("#nx").onclick = function () { run.si++; show(); }; }
@@ -106,20 +214,41 @@
       };
     });
   }
+  function fill(head, s) {
+    var it = s.it, ans = [].concat(it.a);
+    stage.innerHTML = head + '<div class="qq">' + md(it.q) + '</div><div class="fill"><input type="text" id="inp" autocomplete="off" aria-label="写答案"><button class="btn" id="ok" type="button">确定</button></div><p class="muted" style="margin:6px 0 0">' + X.esc(it.hint || "先在纸上写一遍，再打出来。") + "</p>" + nextBtn;
+    bindNext();
+    var inp = $("#inp"); inp.focus({ preventScroll: true });
+    var go = function () {
+      var v = norm(inp.value); if (!v) { X.toast("先写答案"); return; }
+      var ok = ans.some(function (a) { return norm(a) === v; });
+      inp.disabled = $("#ok").disabled = true; inp.style.borderColor = ok ? "var(--ok)" : "var(--zhu)";
+      after(ok, ok ? 1 : 0, s, (ok ? "✓ 写对了！" : "✗ 正确答案：<b>" + X.esc(ans[0]) + "</b>。在纸上照着写三遍。") + (it.exp ? " " + X.esc(it.exp) : ""));
+    };
+    $("#ok").onclick = go; inp.onkeydown = function (e) { if (e.key === "Enter" && !e.isComposing) go(); };
+  }
   function match(head, s) {
-    var left = shuffle(s.pairs.map(function (p, k) { return { t: p[0], k: k }; })), right = shuffle(s.pairs.map(function (p, k) { return { t: p[1], k: k }; }));
-    var sel = null, got = 0, miss = 0, done = 0;
-    stage.innerHTML = head + '<div class="mt"><div class="choices" style="grid-template-columns:1fr">' + left.map(function (o) { return '<button class="ch L" type="button" data-k="' + o.k + '">' + X.esc(o.t) + "</button>"; }).join("") +
+    var P2 = s.pairs, left = shuffle(P2.map(function (x, k) { return { t: x.p[0], k: k }; })), right = shuffle(P2.map(function (x, k) { return { t: x.p[1], k: k }; }));
+    var sel = null, miss = 0, done = 0, bad = {};
+    stage.innerHTML = head + '<p class="muted" style="margin:8px 0">先点左边，再点右边和它配对的。</p><div class="mt"><div class="choices" style="grid-template-columns:1fr">' + left.map(function (o) { return '<button class="ch L" type="button" data-k="' + o.k + '">' + X.esc(o.t) + "</button>"; }).join("") +
       '</div><div class="choices" style="grid-template-columns:1fr">' + right.map(function (o) { return '<button class="ch R" type="button" data-k="' + o.k + '">' + X.esc(o.t) + "</button>"; }).join("") + "</div></div>" + nextBtn;
     bindNext();
     stage.querySelectorAll(".L").forEach(function (b) { b.onclick = function () { stage.querySelectorAll(".L").forEach(function (x) { x.classList.remove("sel"); }); b.classList.add("sel"); sel = b; }; });
     stage.querySelectorAll(".R").forEach(function (b) {
       b.onclick = function () {
-        if (!sel) { X.toast("先点左边的词"); return; }
+        if (!sel) { X.toast("先点左边的"); return; }
         if (sel.dataset.k === b.dataset.k) {
           sel.classList.remove("sel"); sel.classList.add("right", "gone"); b.classList.add("right", "gone"); sel.disabled = b.disabled = true; sel = null; done++; beep(true);
-          if (done === s.pairs.length) { got = Math.max(0, s.pairs.length - miss); after(miss === 0, got, s, miss === 0 ? "✓ 全部连对！" : "连完了。错了 " + miss + " 次，得 " + got + " 分。这几个词再读一读：" + s.pairs.map(function (p) { return X.esc(p[0]) + "＝" + X.esc(p[1]); }).join("；")); }
-        } else { miss++; b.classList.add("wrong"); beep(false); setTimeout(function () { b.classList.remove("wrong"); }, 600); }
+          if (done === P2.length) {
+            P2.forEach(function (x, k) { mark(x.id, !bad[k]); });
+            var got = Math.max(0, P2.length - miss);
+            run.score += got; run.per[run.li].got += got; if (miss) run.wrong.push({ kind: "match", pairs: P2.filter(function (x, k) { return bad[k]; }) });
+            combo = miss ? 0 : combo + 1;
+            var fb = $("#fb"); fb.className = "fb " + (miss ? "no" : "ok");
+            fb.innerHTML = miss ? "连完了。错了 " + miss + " 次，得 " + got + " 分。这几组再读一读：" + P2.filter(function (x, k) { return bad[k]; }).map(function (x) { return X.esc(x.p[0]) + " — " + X.esc(x.p[1]); }).join("；") : "✓ 全部连对！";
+            $("#nx").hidden = false;
+          }
+        } else { miss++; bad[+sel.dataset.k] = true; b.classList.add("wrong"); beep(false); setTimeout(function () { b.classList.remove("wrong"); }, 600); }
       };
     });
   }
@@ -148,22 +277,30 @@
     $("#go").onclick = show; $("#go").focus();
   }
   function finish() {
-    drawPath(G.levels.length);
+    if (!run.retry) drawPath(run.plan.length);
     var pct = run.score / run.total, st = pct >= .9 ? "⭐⭐⭐" : pct >= .7 ? "⭐⭐" : "⭐", title = pct >= .9 ? "复习小状元" : pct >= .7 ? "复习小能手" : "继续加油";
     var rows = run.retry ? "" : '<table class="sum" style="margin:10px auto"><tr><th>关</th><th>得分</th></tr>' + run.plan.map(function (L, k) { return "<tr><td>" + L.icon + " " + X.esc(L.name) + "</td><td>" + run.per[k].got + " / " + run.per[k].of + "</td></tr>"; }).join("") + "</table>";
     var tip = "";
-    if (!run.retry) { var weak = run.plan.map(function (L, k) { return [L.name, run.per[k].got / run.per[k].of]; }).filter(function (x) { return x[1] < .7; }).map(function (x) { return x[0]; }); if (weak.length) tip = '<p>周末可以多看看：<b>' + weak.map(X.esc).join("、") + "</b>。翻开课本和复习单，再读一读。</p>"; }
+    if (!run.retry) { var weak = run.plan.map(function (L, k) { return [L.name, run.per[k].got / run.per[k].of]; }).filter(function (x) { return x[1] < .7; }).map(function (x) { return x[0]; }); if (weak.length) tip = '<p>要多看看：<b>' + weak.map(X.esc).join("、") + "</b>。翻开课本再读一读。</p>"; }
+    var n = wbCount();
     stage.innerHTML = '<div class="card" style="text-align:center"><span class="seal2">' + title + '</span><div class="big">' + run.score + " / " + run.total + '</div><div class="stars">' + st + "</div>" + rows + tip +
-      '<p>' + (run.wrong.length ? '<button class="btn" id="re" type="button">错题再练（' + run.wrong.length + ' 题）</button> ' : "") + '<button class="btn soft" id="again" type="button">从头再闯一次</button> <a class="btn ghost" href="index.html">回到我的课</a></p></div>';
+      '<p class="muted">错题本里现在有 ' + n + ' 题。明天再来，它们会先出现。</p>' +
+      '<p>' + (run.wrong.length ? '<button class="btn" id="re" type="button">马上再练错题（' + run.wrong.length + '）</button> ' : "") + '<button class="btn soft" id="again" type="button">再来一轮（题目会换）</button> <a class="btn ghost" href="index.html">回到我的课</a></p></div>';
     if ($("#re")) $("#re").onclick = function () { start(run.wrong.slice()); };
     $("#again").onclick = function () { start(null); };
-    if (me && !run.retry) {
-      var best = Math.max(run.score, (P.s1 && P.s1.best) || 0);
-      var data = { s1: { best: best, last: run.score, total: run.total, times: ((P.s1 && P.s1.times) || 0) + 1, levels: run.per.map(function (p) { return p.got + "/" + p.of; }) } };
-      P.s1 = data.s1; X.api("save", { code: me.code, pw: me.pw, lesson: G.id, data: data }).then(function (r) { if (!r.ok) X.toast("成绩没存上：" + X.errText(r.err)); });
+    if (me) {
+      var data = { wb: Object.keys(M.wb).slice(0, 200) };
+      if (!run.retry) { var best = Math.max(run.score, (P.s1 && P.s1.best) || 0); data.s1 = { best: best, last: run.score, total: run.total, times: ((P.s1 && P.s1.times) || 0) + 1, day: new Date().toLocaleDateString("zh-CN"), levels: run.per.map(function (p) { return p.got + "/" + p.of; }) }; P.s1 = data.s1; }
+      X.api("save", { code: me.code, pw: me.pw, lesson: G.id, data: data }).then(function (r) { if (!r.ok) X.toast("成绩没存上：" + X.errText(r.err)); });
     }
   }
   home();
+  if (me) X.api("state", { code: me.code, pw: me.pw }).then(function (r) {
+    if (!r.ok) return;
+    P = (r.progress || {})[G.id] || {};
+    (P.wb || []).forEach(function (id) { if (!M.wb[id]) M.wb[id] = { n: 1, ok: 0 }; }); saveM();
+    if (!run) home();
+  });
 })();
 </script>
 </body></html>

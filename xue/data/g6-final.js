@@ -4,11 +4,11 @@
  * 《学弈》只在课上简单过了一遍，所以只考最基础的字义和道理。 */
 window.XUE_DATA = {
  "id": "g6-final",
- "title": "期末总复习",
- "sub": "地球家庭 · 岁寒三友 · 学弈 · 李白《行路难》《将进酒》",
+ "title": "交复习单照片（自愿）",
+ "photoOnly": true,
+ "sub": "做了纸上的复习单，可以拍照给老师看",
  "pages": 3,
  "audioDir": "g6-final",
- "ketang": "ketang/g6-final.html",
  "linesIntro": "题画诗、李白和《学弈》的名句，期末一定会用到。先点 ▶ 听，再遮住后半句自己背。",
  "lines": [
   ["吾家洗砚池头树，个个花开淡墨痕。", "a01.mp3"],
